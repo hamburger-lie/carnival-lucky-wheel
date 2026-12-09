@@ -1,5 +1,6 @@
 import base64
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -7,6 +8,7 @@ import sqlite3
 import subprocess
 import tempfile
 import time
+import zipfile
 
 import requests
 from PIL import Image
@@ -48,6 +50,56 @@ def state(token):
     return response.json()
 
 
+def preview_import(extension, data, token, expected=200):
+    return post('preview-booth-import', {
+        'extension': extension,
+        'content': base64.b64encode(data).decode(),
+    }, token, expected)
+
+
+def verify_booth_import(admin, buyer, phone):
+    headers = ['企业名称', '展商手机号', '展位号', '展位面积']
+    cells = ['批量导入测试企业', phone, 'I-01', '18']
+    csv_text = '\r\n'.join(','.join(row) for row in [headers, cells])
+    txt_text = '\n'.join('\t'.join(row) for row in [headers, cells])
+    word = io.BytesIO()
+    with zipfile.ZipFile(word, 'w', zipfile.ZIP_DEFLATED) as document:
+        document.writestr('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+        document.writestr('word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl>'
+                          + ''.join('<w:tr>' + ''.join('<w:tc><w:p><w:r><w:t>' + cell + '</w:t></w:r></w:p></w:tc>' for cell in row) + '</w:tr>' for row in [headers, cells])
+                          + '</w:tbl></w:body></w:document>')
+    expected = {'name': cells[0], 'phone': phone, 'boothNumber': cells[2], 'area': cells[3]}
+    for extension, data in [('csv', csv_text.encode('utf-8-sig')), ('txt', txt_text.encode('gb18030')), ('docx', word.getvalue())]:
+        assert preview_import(extension, data, admin)['rows'] == [expected], extension
+    excel_script = """
+      const fs = require('node:fs');
+      const xlsx = require('@e965/xlsx');
+      const book = xlsx.utils.book_new();
+      xlsx.utils.book_append_sheet(book, xlsx.utils.aoa_to_sheet(JSON.parse(fs.readFileSync(0, 'utf8'))), '展商');
+      process.stdout.write(xlsx.write(book, { type: 'buffer', bookType: process.argv[1] }));
+    """
+    for extension in ['xlsx', 'xls']:
+        data = subprocess.check_output(['node', '-e', excel_script, extension],
+                                       input=json.dumps([headers, cells]).encode(), cwd=ROOT / 'api')
+        assert preview_import(extension, data, admin)['rows'] == [expected], extension
+
+    preview_import('csv', csv_text.encode(), buyer, expected=403)
+    preview_import('csv', b'wrong,headers', admin, expected=400)
+    row = dict(expected, area=18)
+    batch = [row, row, dict(row, boothNumber='I-02'), dict(row, name='另一家批量企业', boothNumber='I-03'),
+             dict(row, name='失败企业', phone='10000000000'), dict(row, area=0)]
+    post('import-booths', {'rows': [row]}, buyer, expected=403)
+    results = post('import-booths', {'rows': batch}, admin)['results']
+    assert [result['status'] for result in results] == ['created', 'skipped', 'created', 'created', 'failed', 'failed']
+    assert results[0]['code'] == results[1]['code'] == results[2]['code']
+    assert results[3]['code'] != results[0]['code']
+    assert all(re.fullmatch(r'(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}', result['code']) for result in results[:4])
+    assert post('lookup-deal-code', {'dealCode': results[0]['code']})['boothName'] == row['name']
+    assert post('import-booths', {'rows': [row]}, admin)['results'][0]['code'] == results[0]['code']
+    assert sum(booth['name'] == row['name'] for booth in state(admin)['booths']) == 2
+    print('PASS CSV, XLSX, XLS, TXT, DOCX preview and authorized idempotent import')
+
+
 with tempfile.TemporaryDirectory() as temporary:
     business = str(Path(temporary) / 'business.sqlite')
     environment = dict(os.environ, CARNIVAL_LOCAL_DB='1', CARNIVAL_MP_DEV='1', CARNIVAL_API_PORT='3096',
@@ -67,6 +119,7 @@ with tempfile.TemporaryDirectory() as temporary:
         unique = post('new-booth', {'name': '专属码测试企业', 'phone': booth['contact_phone'], 'area': 9, 'boothNumber': 'CODE-03'}, admin)
         assert unique['code'] != booth['code']
         buyer = post('auth/miniprogram', {'phone': '13990960001'})
+        verify_booth_import(admin, buyer['token'], booth['contact_phone'])
         post('buyer/application', {'name': '专属码测试', 'company': '买家测试', 'sector': '专业美容院线', 'inviteCode': booth['code']}, buyer['token'])
         assert state(buyer['token'])['exhibitorAttribution']['booth'] == booth['name']
         with sqlite3.connect(business) as connection:

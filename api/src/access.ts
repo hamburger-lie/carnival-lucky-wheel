@@ -66,6 +66,8 @@ export async function access(
     exclude: ['admin'],
     review: ['admin', 'reviewer'],
     'new-booth':['admin'],
+    'import-booths': ['admin'],
+    'preview-booth-import': ['admin'],
     'booth-number':['admin'],
     quota: ['admin'],
     prizes: ['admin'],
@@ -130,6 +132,11 @@ export async function access(
         const detail = { ...b };
         delete detail.image;
         delete detail.password;
+        if (route === 'preview-booth-import') delete detail.content;
+        if (route === 'import-booths') {
+          detail.rowCount = Array.isArray(detail.rows) ? detail.rows.length : 0;
+          delete detail.rows;
+        }
         if (route === 'scan-checkin') {
           delete detail.code;
           delete detail.latitude;

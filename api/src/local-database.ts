@@ -51,6 +51,7 @@ export function localDatabase() {
       sql
         .replace(/ FOR UPDATE/g, '')
         .replace(/INSERT IGNORE/g, 'INSERT OR IGNORE')
+        .replace(/UPDATE IGNORE/g, 'UPDATE OR IGNORE')
         .replace(/CURDATE\(\)/g, "date('now','+8 hours')")
         .replace(/NOW\(\)/g, 'CURRENT_TIMESTAMP'),
     );

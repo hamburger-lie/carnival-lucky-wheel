@@ -16,28 +16,13 @@ export function generateCode6() {
   return out;
 }
 
+type BoothConnection = Awaited<ReturnType<typeof db.getConnection>>;
+
 export async function ensureCompanyCode(company: string) {
   const connection = await db.getConnection();
   try {
     await connection.beginTransaction();
-    const [existing]: any = await connection.query('SELECT code FROM company_codes WHERE company=? FOR UPDATE', [company]);
-    if (/^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$/.test(existing[0]?.code || '')) {
-      await connection.commit();
-      return existing[0].code as string;
-    }
-    let code = '';
-    for (let attempt = 0; attempt < 40; attempt++) {
-      const candidate = generateCode6();
-      const [duplicates]: any = await connection.query('SELECT code FROM company_codes WHERE code=? UNION ALL SELECT invite_code FROM booth_public_codes WHERE invite_code=? OR deal_code=?', [candidate, candidate, candidate]);
-      if (!duplicates.length) { code = candidate; break; }
-    }
-    if (!code) throw new BadRequestException('码池繁忙，请稍后重试');
-    if (existing.length) {
-      await connection.query('INSERT IGNORE INTO company_code_aliases(code,company) VALUES (?,?)', [existing[0].code, company]);
-      await connection.query('UPDATE company_codes SET code=? WHERE company=?', [code, company]);
-    } else {
-      await connection.query('INSERT INTO company_codes(company,code) VALUES (?,?)', [company, code]);
-    }
+    const code = await companyCodeInTransaction(company, connection);
     await connection.commit();
     return code;
   } catch (error) {
@@ -48,12 +33,34 @@ export async function ensureCompanyCode(company: string) {
   }
 }
 
-export async function uniqueCode6(column: 'invite_code' | 'deal_code') {
+export async function companyCodeInTransaction(company: string, connection: BoothConnection) {
+  const [existing]: any = await connection.query('SELECT code FROM company_codes WHERE company=? FOR UPDATE', [company]);
+  if (/^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$/.test(existing[0]?.code || ''))
+    return existing[0].code as string;
+  if (existing.length)
+    await connection.query('INSERT IGNORE INTO company_code_aliases(code,company) VALUES (?,?)', [existing[0].code, company]);
+
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const code = await unusedCode6(connection);
+    if (existing.length) {
+      const [updated]: any = await connection.query('UPDATE IGNORE company_codes SET code=? WHERE company=?', [code, company]);
+      if (updated.affectedRows) return code;
+    } else {
+      const [inserted]: any = await connection.query('INSERT IGNORE INTO company_codes(company,code) VALUES (?,?)', [company, code]);
+      if (inserted.affectedRows) return code;
+      const [current]: any = await connection.query('SELECT code FROM company_codes WHERE company=? FOR UPDATE', [company]);
+      if (current.length) return current[0].code as string;
+    }
+  }
+  throw new BadRequestException('码池繁忙，请稍后重试');
+}
+
+async function unusedCode6(connection: Pick<BoothConnection, 'query'> | typeof db) {
   for (let attempt = 0; attempt < 40; attempt++) {
     const code = generateCode6();
-    const [rows]: any = await db.query(
-      `SELECT booth_id FROM booth_public_codes WHERE ${column}=?`,
-      [code],
+    const [rows]: any = await connection.query(
+      'SELECT code FROM company_codes WHERE code=? UNION ALL SELECT invite_code FROM booth_public_codes WHERE invite_code=? OR deal_code=? UNION ALL SELECT code FROM company_code_aliases WHERE code=?',
+      [code, code, code, code],
     );
     if (!rows.length) return code;
   }
@@ -87,15 +94,16 @@ export async function resolveDealCodeInput(input: string) {
   throw new BadRequestException('请输入 6 位字母和数字组成的展商专属码');
 }
 
-export async function ensureBoothPublicCodes(boothId: number) {
-  const [existing]: any = await db.query(
+export async function ensureBoothPublicCodes(boothId: number, connection: Pick<BoothConnection, 'query'> | typeof db = db) {
+  const [existing]: any = await connection.query(
     'SELECT invite_code, deal_code FROM booth_public_codes WHERE booth_id=?',
     [boothId],
   );
   if (existing.length) return existing[0];
-  const invite = await uniqueCode6('invite_code');
-  const deal = await uniqueCode6('deal_code');
-  await db.query(
+  const invite = await unusedCode6(connection);
+  let deal = await unusedCode6(connection);
+  while (deal === invite) deal = await unusedCode6(connection);
+  await connection.query(
     'INSERT INTO booth_public_codes(booth_id,invite_code,deal_code) VALUES (?,?,?)',
     [boothId, invite, deal],
   );

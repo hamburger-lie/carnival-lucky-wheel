@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import CopyText from "./CopyText.vue";
+import ExhibitorImport from "./ExhibitorImport.vue";
 
 const props = defineProps<{ booths: any[]; settings: any; api: string; token: string }>();
 const emit = defineEmits<{ refresh: [] }>();
@@ -100,7 +101,10 @@ function saveEdit() {
     <section class="list-card">
       <div class="list-heading">
         <div><h3>展商列表 <span class="count">{{ booths.length }}</span></h3><p>每家企业固定一个 6 位字母数字专属码，报名归属和成交核验共用。</p></div>
-        <el-button type="primary" @click="openAdd">＋ 新增展位</el-button>
+        <div class="exhibitor-actions">
+          <ExhibitorImport :api="api" :token="token" @refresh="emit('refresh')" />
+          <el-button type="primary" @click="openAdd">＋ 新增展位</el-button>
+        </div>
       </div>
       <div class="list-toolbar">
         <el-input v-model="search" clearable placeholder="搜索企业名称、展位号或手机号" aria-label="搜索展商" />
@@ -148,5 +152,7 @@ function saveEdit() {
 </template>
 
 <style scoped>
+.exhibitor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.exhibitor-actions :deep(.el-button + .el-button) { margin-left: 0; }
 .exhibitors{color:#253b30}.feedback{margin-bottom:16px}.overview,.list-card{background:#fff;border:1px solid #e0e9e2;border-radius:12px;box-shadow:0 2px 12px #182b3205}.overview{display:flex;align-items:center;gap:22px;padding:20px 24px;margin-bottom:16px}.overview-intro{display:flex;align-items:center;gap:14px;flex:1}.overview-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;background:#eaf3ed;color:#277157;font-size:16px;font-weight:700}.overview h3,.list-heading h3{margin:0;font-size:17px;color:#233c30}.overview p,.list-heading p{margin:5px 0 0;font-size:13px;color:#809287}.rate-value{display:flex;align-items:baseline;gap:7px;white-space:nowrap}.rate-value strong{font-size:24px;color:#215f49;letter-spacing:-.02em}.rate-value span{font-size:13px;color:#809287}.list-card{padding:23px 24px 14px}.list-heading{display:flex;justify-content:space-between;align-items:center;gap:20px}.count{font-size:12px;color:#59816c;background:#eaf3ed;padding:3px 8px;border-radius:12px;vertical-align:middle;margin-left:5px}.list-toolbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:22px 0 10px}.list-toolbar .el-input{width:320px;max-width:100%}.totals{display:flex;gap:22px;color:#82938a;font-size:13px;white-space:nowrap}.totals b{color:#2d5741;font-size:16px;margin-left:3px}.exhibitor-table small{display:block;color:#8b9a90;margin-top:5px;font-size:12px}.exhibitor-table strong{color:#283d31}.code{font-size:12px;color:#657e70;overflow-wrap:anywhere}.pub-code{font-family:ui-monospace,Consolas,monospace;font-weight:600;letter-spacing:.12em;color:#216448}.muted{color:#9aaca0;font-size:12px}.quota-divider{font-weight:400;color:#8a9d90}.field{display:flex;flex-direction:column;gap:8px;margin:0 0 18px;font-size:14px;font-weight:600;color:#32483c}.field :deep(.el-input-number){width:100%}.field :deep(.el-input-number .el-input__inner){text-align:left}.dialog-note{margin:0 0 20px;color:#718278;line-height:1.7}.dialog-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.estimate{padding:12px 14px;border-radius:8px;background:#edf5ef;color:#63806e;font-size:13px}.estimate strong{color:#216448;font-size:17px;margin:0 3px}.dialog-error{margin-top:14px}@media(max-width:700px){.overview{flex-wrap:wrap;gap:15px}.overview-intro{min-width:100%}.list-toolbar{align-items:flex-start;flex-direction:column}.list-toolbar .el-input{width:100%}.dialog-grid{grid-template-columns:1fr}}
 </style>

@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Param } from '@nestjs/common';
 import { localDatabase } from './local-database.js';
+import { parseBoothFile } from './booth-import.js';
 import { randomInt } from 'node:crypto';
 import {
   Controller,
@@ -20,6 +21,7 @@ import {
 } from '@nestjs/common';
 import mysql from 'mysql2/promise';
 import {
+  companyCodeInTransaction,
   ensureBoothPublicCodes,
   ensureCompanyCode,
   matchTransactionReceipt,
@@ -1085,24 +1087,89 @@ export class AppController {
     return {ok:true};
   }
   @Post('new-booth')
-  async newBooth(@Body() b:any) {
-    if (!String(b.name||'').trim() || !Number.isFinite(b.area) || b.area<=0) throw new BadRequestException('请填写企业名称和有效面积');
-    const [owners]:any=await db.query("SELECT id FROM users WHERE phone=? AND role='merchant'",[b.phone]);
-    if (!owners.length) throw new BadRequestException('请输入已登记展商的手机号');
-    const quota=Math.floor(b.area*(system.settings().areaRate ?? 4/9));
-    await this.companyCode(b.name.trim());
-    if (!String(b.boothNumber || '').trim()) throw new BadRequestException('请填写展位号');
-    const [created]:any=await db.query('INSERT INTO booths(name,area,quota,owner_id) VALUES (?,?,?,?)',[b.name.trim(),b.area,quota,owners[0].id]);
-    await db.query('INSERT INTO booth_details(booth_id,booth_number) VALUES (?,?)',[created.insertId,String(b.boothNumber).trim()]);
-    await ensureBoothPublicCodes(created.insertId);
-    const code = await this.companyCode(b.name.trim());
+  async newBooth(@Body() body: any) {
+    const { boothId, code } = await this.saveBooth(body);
     return {
       ok: true,
-      boothId: created.insertId,
+      boothId,
       code,
       inviteCode: code,
       dealCode: code,
     };
+  }
+  @Post('import-booths')
+  async importBooths(@Body() body: any) {
+    if (!Array.isArray(body?.rows) || !body.rows.length || body.rows.length > 500)
+      throw new BadRequestException('请提交 1 至 500 条展商记录');
+    const results = [];
+    for (const [index, row] of body.rows.entries()) {
+      const line = index + 2;
+      try {
+        results.push({ line, ...await this.saveBooth(row, true) });
+      } catch (error) {
+        const message = error instanceof BadRequestException ? error.message : '保存失败，请重试此行';
+        results.push({ line, status: 'failed', message });
+      }
+    }
+    return { results };
+  }
+  @Post('preview-booth-import')
+  async previewBoothImport(@Body() body: any) {
+    const extension = typeof body?.extension === 'string' ? body.extension : '';
+    const content = body?.content;
+    const maxSize = 2 * 1024 * 1024;
+    if (!['csv', 'txt', 'xls', 'xlsx', 'doc', 'docx'].includes(extension))
+      throw new BadRequestException('请选择 CSV、Excel、TXT 或 Word 文件');
+    if (typeof content !== 'string' || content.length > Math.ceil(maxSize / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(content))
+      throw new BadRequestException('文件为空或超过 2 MB');
+    const file = Buffer.from(content, 'base64');
+    if (!file.length || file.length > maxSize)
+      throw new BadRequestException('文件为空或超过 2 MB');
+    try {
+      return { rows: await parseBoothFile(file, extension) };
+    } catch (error) {
+      throw new BadRequestException(error instanceof Error ? error.message : '无法读取文件');
+    }
+  }
+  private async saveBooth(body: any, skipExisting = false) {
+    const name = typeof body?.name === 'string' ? body.name.trim() : '';
+    const phone = typeof body?.phone === 'string' ? body.phone.trim() : '';
+    const boothNumber = typeof body?.boothNumber === 'string' ? body.boothNumber.trim() : '';
+    const area = body?.area;
+    if (!name || name.length > 150 || !boothNumber || boothNumber.length > 100)
+      throw new BadRequestException('请填写有效的企业名称和展位号');
+    if (!/^1\d{10}$/.test(phone))
+      throw new BadRequestException('请填写正确的展商手机号');
+    if (!Number.isFinite(area) || area < 0.01 || area > 999999.99)
+      throw new BadRequestException('请填写有效的展位面积');
+    const quota = Math.floor(area * (system.settings().areaRate ?? 4 / 9));
+    if (!Number.isSafeInteger(quota) || quota < 0 || quota > 2147483647)
+      throw new BadRequestException('展位发放额度超出允许范围');
+
+    const connection = await db.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [owners]: any = await connection.query("SELECT id FROM users WHERE phone=? AND role='merchant'", [phone]);
+      if (!owners.length) throw new BadRequestException('该手机号未登记为展商账号');
+      const code = await companyCodeInTransaction(name, connection);
+      if (skipExisting) {
+        const [existing]: any = await connection.query('SELECT b.id FROM booths b JOIN booth_details d ON d.booth_id=b.id WHERE b.name=? AND d.booth_number=? FOR UPDATE', [name, boothNumber]);
+        if (existing.length) {
+          await connection.commit();
+          return { boothId: existing[0].id, code, status: 'skipped' as const };
+        }
+      }
+      const [created]: any = await connection.query('INSERT INTO booths(name,area,quota,owner_id) VALUES (?,?,?,?)', [name, area, quota, owners[0].id]);
+      await connection.query('INSERT INTO booth_details(booth_id,booth_number) VALUES (?,?)', [created.insertId, boothNumber]);
+      await ensureBoothPublicCodes(created.insertId, connection);
+      await connection.commit();
+      return { boothId: created.insertId, code, status: 'created' as const };
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
   }
   @Post('transaction')
   async transaction(@Body() b: any) {
