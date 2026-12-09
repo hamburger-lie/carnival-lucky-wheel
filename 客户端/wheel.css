@@ -581,22 +581,22 @@ body:has(.gift-page)::before {
   opacity: 1;
 }
 body:has(.garden-stage)::before { background: #fff; }
-body:has(.records-page) { background: #faf9f7; }
+body:has(.records-page) { background: #f8f9fa; }
 body:has(.records-page)::before { background: none; }
 #app.records-page {
-  --text: #332f2b;
-  --muted: #6c645d;
-  --accent: #5c5148;
-  --accent-soft: #eeebe7;
-  --line: #e7e1db;
+  --text: #26282b;
+  --muted: #666a70;
+  --accent: #4c5056;
+  --accent-soft: #eceef1;
+  --line: #e5e7ea;
   color: var(--text);
 }
 .records-page .top,
-.records-page nav { background: #fff; }
-.records-page .card { border-color: var(--line); box-shadow: 0 3px 14px #3427190a; }
-.records-page :is(.eyebrow,.invite-code) { background: #f4f1ed; color: var(--accent); }
+.records-page nav { background: #fff; color: var(--text); }
+.records-page .card { border-color: var(--line); box-shadow: 0 3px 14px #23272d0a; }
+.records-page :is(.eyebrow,.invite-code) { background: #f2f3f5; color: var(--accent); }
 .records-page :is(.invite-code small,.tabs a) { color: var(--muted); }
-.records-page .tabs .on { color: var(--accent); box-shadow: 0 2px 7px #34271913; }
+.records-page .tabs .on { color: var(--accent); box-shadow: 0 2px 7px #23272d13; }
 .records-page :is(.result-row,.result-row img) { border-color: var(--line); }
 #app.gift-page .top {
   position: relative;
