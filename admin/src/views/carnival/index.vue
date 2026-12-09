@@ -153,7 +153,7 @@ const exportTypes = [
   ["抽奖记录","draws","id:记录号,name:姓名,created_at:抽奖时间,prize:奖品,pool:奖池"],
   ["中奖记录","draws","id:记录号,name:姓名,created_at:中奖时间,prize:奖品,pool:奖池"],
   ["成交记录","transactions","booth:展商,phone:买家手机号,amount:交易金额,created_at:时间,grant:发放结果"],
-  ["展商额度使用情况","booths","name:企业名称,booth_number:展位号,area:展位面积,contact_phone:联系人手机号,inviteCode:邀约码6位,dealCode:成交码6位,code:旧版长码,quota:可发放次数,used:已发放次数,remaining:剩余额度"]
+  ["展商额度使用情况","booths","name:企业名称,booth_number:展位号,area:展位面积,contact_phone:联系人手机号,code:展商专属码,quota:可发放次数,used:已发放次数,remaining:剩余额度"]
 ];
 function latestReview(id: number) {
   return (state.value?.history || []).find((item: any) => item.application_id === id);

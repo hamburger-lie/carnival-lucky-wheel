@@ -17,10 +17,8 @@
   const apiBase = defaultApiBase();
   const TOKEN_KEY = 'carnival-h5-token';
   const USER_ID_KEY = 'carnival-h5-user-id';
-  const INVITE_KEY = 'lucky-wheel-invite-code';
 
   let userId = sessionStorage.getItem(USER_ID_KEY) ? Number(sessionStorage.getItem(USER_ID_KEY)) : null;
-  let cachedActivity = null;
 
   function token() {
     return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || '';
@@ -122,30 +120,23 @@
     };
   }
 
-  function buyerInviteCode(id) {
-    const k = INVITE_KEY + '-' + id;
-    let code = localStorage.getItem(k);
-    if (code && /^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$/.test(code)) return code;
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    do {
-      code = Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => alphabet[n % alphabet.length]).join('');
-    } while (!/^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$/.test(code));
-    localStorage.setItem(k, code);
-    return code;
-  }
 
   function mapPrizes(activity) {
     const list = activity?.prizes || [];
     const toPool = (pool) =>
       list
         .filter((p) => p.pool === pool)
-        .map((p) => ({
-          id: String(p.id),
-          name: p.name,
-          stock: Number(p.remaining) || 0,
-          tier: '',
-          image: p.image || '',
-        }));
+        .map((p) => {
+          const label = /^(一等奖|二等奖|三等奖) · (.+)$/.exec(p.name);
+          return {
+            id: String(p.id),
+            name: label?.[2] || p.name,
+            stock: Number(p.remaining) || 0,
+            tier: label?.[1] || '',
+            image: p.image || '',
+            description: p.description || '',
+          };
+        });
     return { pro: toPool('qualification'), deal: toPool('transaction') };
   }
 
@@ -211,20 +202,25 @@
       await ensureSession();
       const [state, activity] = await Promise.all([
         api('/state'),
-        cachedActivity ? Promise.resolve(cachedActivity) : api('/activity'),
+        api('/activity'),
       ]);
-      cachedActivity = activity;
       const app = (state.applications || [])[0];
       const prizes = mapPrizes(activity);
       const coupons = state.coupons || [];
       return {
         id: String(userId),
+        venue: {
+          lat: activity.settings.venueLatitude,
+          lng: activity.settings.venueLongitude,
+          radius: activity.settings.venueRadius,
+          maxAccuracy: activity.settings.venueMinAccuracy,
+        },
         application: appStatus(app),
         pools: {
           pro: { chances: poolChances(coupons, 'qualification'), prizes: prizes.pro },
           deal: { chances: poolChances(coupons, 'transaction'), prizes: prizes.deal },
         },
-        inviteCode: buyerInviteCode(userId),
+        inviteCode: '',
         inviteCap: activity?.settings?.inviteLimit ?? state.settings?.inviteLimit ?? 3,
         invites: mapInvites(state.invitations),
         claims: mapClaims(state.transactions),

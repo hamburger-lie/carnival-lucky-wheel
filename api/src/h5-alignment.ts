@@ -9,8 +9,43 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export function generateCode6() {
   let out = '';
-  for (let i = 0; i < 6; i++) out += CODE_CHARS[randomInt(CODE_CHARS.length)];
+  do {
+    out = '';
+    for (let index = 0; index < 6; index++) out += CODE_CHARS[randomInt(CODE_CHARS.length)];
+  } while (!/[A-Z]/.test(out) || !/[0-9]/.test(out));
   return out;
+}
+
+export async function ensureCompanyCode(company: string) {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [existing]: any = await connection.query('SELECT code FROM company_codes WHERE company=? FOR UPDATE', [company]);
+    if (/^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$/.test(existing[0]?.code || '')) {
+      await connection.commit();
+      return existing[0].code as string;
+    }
+    let code = '';
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const candidate = generateCode6();
+      const [duplicates]: any = await connection.query('SELECT code FROM company_codes WHERE code=? UNION ALL SELECT invite_code FROM booth_public_codes WHERE invite_code=? OR deal_code=?', [candidate, candidate, candidate]);
+      if (!duplicates.length) { code = candidate; break; }
+    }
+    if (!code) throw new BadRequestException('码池繁忙，请稍后重试');
+    if (existing.length) {
+      await connection.query('INSERT IGNORE INTO company_code_aliases(code,company) VALUES (?,?)', [existing[0].code, company]);
+      await connection.query('UPDATE company_codes SET code=? WHERE company=?', [code, company]);
+    } else {
+      await connection.query('INSERT INTO company_codes(company,code) VALUES (?,?)', [company, code]);
+    }
+    await connection.commit();
+    return code;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 export async function uniqueCode6(column: 'invite_code' | 'deal_code') {
@@ -25,15 +60,20 @@ export async function uniqueCode6(column: 'invite_code' | 'deal_code') {
   throw new BadRequestException('码池繁忙，请稍后重试');
 }
 
-/** 6 位成交码，或 company_codes 旧版长码（后台「旧版长码」列） */
 export async function resolveDealCodeInput(input: string) {
   const raw = String(input || '').trim();
   if (!raw) throw new BadRequestException('请填写展商专属码');
 
   const six = raw.toUpperCase();
+  const [companies]: any = await db.query('SELECT company FROM company_codes WHERE code=? UNION ALL SELECT company FROM company_code_aliases WHERE LOWER(code)=LOWER(?)', [six, raw]);
+  if (companies.length) {
+    const [booths]: any = await db.query('SELECT b.id,b.name,c.code FROM booths b JOIN company_codes c ON c.company=b.name WHERE b.name=? ORDER BY b.id', [companies[0].company]);
+    if (!booths.length) throw new BadRequestException('展位信息不存在');
+    return { boothId: booths[0].id, boothName: booths[0].name, dealCode: booths[0].code as string };
+  }
   if (/^[A-Z0-9]{6}$/.test(six)) {
     const [rows]: any = await db.query(
-      'SELECT b.id,b.name,c.deal_code FROM booths b JOIN booth_public_codes c ON c.booth_id=b.id WHERE c.deal_code=?',
+      'SELECT b.id,b.name,k.code deal_code FROM booths b JOIN booth_public_codes c ON c.booth_id=b.id JOIN company_codes k ON k.company=b.name WHERE c.deal_code=?',
       [six],
     );
     if (!rows.length) throw new BadRequestException('成交展商码无效');
@@ -44,28 +84,7 @@ export async function resolveDealCodeInput(input: string) {
     };
   }
 
-  if (
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)
-  ) {
-    const [cc]: any = await db.query(
-      'SELECT company FROM company_codes WHERE LOWER(code)=LOWER(?)',
-      [raw],
-    );
-    if (!cc.length) throw new BadRequestException('展商专属码无效');
-    const [booths]: any = await db.query(
-      'SELECT id,name FROM booths WHERE name=?',
-      [cc[0].company],
-    );
-    if (!booths.length) throw new BadRequestException('展位信息不存在');
-    const codes = await ensureBoothPublicCodes(booths[0].id);
-    return {
-      boothId: booths[0].id,
-      boothName: booths[0].name,
-      dealCode: codes.deal_code as string,
-    };
-  }
-
-  throw new BadRequestException('请输入 6 位成交码或后台展示的展商专属码');
+  throw new BadRequestException('请输入 6 位字母和数字组成的展商专属码');
 }
 
 export async function ensureBoothPublicCodes(boothId: number) {

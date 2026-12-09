@@ -8,10 +8,55 @@ const dialog = ref(false);
 const history = ref<any>(null);
 const busy = ref(false);
 const error = ref("");
+const readingImage = ref(false);
+const imageInput = ref<HTMLInputElement | null>(null);
+
+function defaultImage(name: string) {
+  if (/iPhone/i.test(name)) return "/prizes/carnival-phone.svg";
+  if (/平板/.test(name)) return "/prizes/carnival-tablet.svg";
+  if (/AirPods/i.test(name)) return "/prizes/carnival-airpods.svg";
+  if (/Pocket/i.test(name)) return "/prizes/carnival-pocket.svg";
+  return "/prizes/carnival-bundle.svg";
+}
+
+async function selectImage(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  error.value = "";
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+    error.value = "请选择 2MB 以内的 PNG、JPG 或 WebP 图片";
+    return;
+  }
+  readingImage.value = true;
+  try {
+    form.value.image = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("图片读取失败，请重试"));
+      reader.readAsDataURL(file);
+    });
+  } catch (cause: any) {
+    error.value = cause.message;
+  } finally {
+    readingImage.value = false;
+  }
+}
+
+const prizeRows = computed(() =>
+  ["qualification", "transaction"].flatMap(pool =>
+    props.prizes.filter(prize => prize.pool === pool),
+  ),
+);
 
 const winners = computed(() =>
   props.draws.filter((d: any) => d.prize_id === history.value?.id),
 );
+
+function probabilityFor(id: number) {
+  return (props.rates?.find(rate => rate.prize_id === id)?.basis_points || 0) / 10000;
+}
 
 const form = ref({
   id: 0,
@@ -49,8 +94,7 @@ function openEdit(p: any) {
     pool: p.pool,
     total: p.total,
     weight: p.weight,
-    probability:
-      (props.rates?.find((r: any) => r.prize_id === p.id)?.basis_points || 0) / 10000,
+    probability: probabilityFor(p.id),
     image: p.image || "",
     description: p.description || "",
     prize_date: p.prize_date?.slice(0, 10) || "",
@@ -59,7 +103,7 @@ function openEdit(p: any) {
 }
 
 async function save() {
-  if (busy.value) return;
+  if (busy.value || readingImage.value) return;
   error.value = "";
   if (!form.value.name.trim()) {
     error.value = "请填写奖品名称";
@@ -102,22 +146,21 @@ function poolLabel(pool: string) {
         <span class="hero-icon">奖</span>
         <div>
           <h3>奖池库存</h3>
-          <p>维护两奖池奖品名称、库存与概率；库存消耗后移动端将自动停发对应奖项。</p>
+          <p>专业买家池按奖项配置概率，展商成交池的奖项共享每日 1 个中奖名额。</p>
         </div>
       </div>
       <el-button type="primary" @click="openNew">新增奖品</el-button>
     </section>
     <section class="card carnival-rise delay-1">
-      <el-table :data="prizes" stripe empty-text="尚未配置奖品">
+      <el-table :data="prizeRows" stripe empty-text="尚未配置奖品">
+        <el-table-column label="奖品图片" width="100">
+          <template #default="{ row }">
+            <el-image :src="row.image || defaultImage(row.name)" :preview-src-list="[row.image || defaultImage(row.name)]" preview-teleported fit="contain" class="prize-thumb" />
+          </template>
+        </el-table-column>
         <el-table-column label="奖品" min-width="200">
           <template #default="{ row }">
             <div class="prize-cell">
-              <el-image
-                v-if="row.image"
-                :src="row.image"
-                fit="cover"
-                class="prize-thumb"
-              />
               <span>{{ row.name }}</span>
             </div>
           </template>
@@ -132,6 +175,11 @@ function poolLabel(pool: string) {
           }}</template>
         </el-table-column>
         <el-table-column prop="remaining" label="剩余库存" width="100" />
+        <el-table-column label="中奖概率" min-width="120">
+          <template #default="{ row }">
+            {{ row.pool === "qualification" ? `${probabilityFor(row.id)}%` : "共享每日名额" }}
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
@@ -151,9 +199,18 @@ function poolLabel(pool: string) {
         <el-form-item label="奖品名称" required
           ><el-input v-model="form.name" placeholder="请输入奖品名称"
         /></el-form-item>
-        <el-form-item label="奖品图片地址（选填）"
-          ><el-input v-model="form.image" placeholder="HTTPS 图片地址"
-        /></el-form-item>
+        <el-form-item label="奖品图片">
+          <div class="image-editor">
+            <el-image :src="form.image || defaultImage(form.name)" fit="contain" class="image-preview" />
+            <div>
+              <input ref="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label="上传奖品图片" @change="selectImage" />
+              <el-button :loading="readingImage" :disabled="busy" @click="imageInput?.click()">上传图片</el-button>
+              <el-button v-if="form.image" link @click="form.image = ''">恢复默认图</el-button>
+              <p>PNG、JPG、WebP，最大 2MB；保存后同步到买家转盘。</p>
+            </div>
+          </div>
+          <el-input v-if="!form.image.startsWith('data:')" v-model="form.image" placeholder="也可填写 HTTPS 图片地址" />
+        </el-form-item>
         <el-form-item label="所属奖池">
           <el-select v-model="form.pool" :disabled="!!form.id" style="width: 100%">
             <el-option label="专业买家池" value="qualification" />
@@ -177,7 +234,7 @@ function poolLabel(pool: string) {
       </el-form>
       <template #footer>
         <el-button @click="dialog = false">取消</el-button>
-        <el-button type="primary" :loading="busy" @click="save">保存奖品</el-button>
+        <el-button type="primary" :loading="busy" :disabled="readingImage" @click="save">保存奖品</el-button>
       </template>
     </el-dialog>
     <el-drawer
@@ -200,6 +257,9 @@ function poolLabel(pool: string) {
 .prize-page {
   color: #253b30;
 }
+.image-editor { display: flex; align-items: center; gap: 16px; width: 100%; margin-bottom: 10px; }
+.image-preview { flex: 0 0 84px; width: 84px; height: 84px; border: 1px solid #e0e9e2; border-radius: 12px; background: #f7faf8; }
+.image-editor p { margin: 8px 0 0; color: #809287; font-size: 12px; line-height: 1.5; }
 .hero,
 .card {
   background: #fff;

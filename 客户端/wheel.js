@@ -114,6 +114,7 @@
   }
   let state, busy=false, firstSheet=true, timer, vendorSeq=0, loading=false, loadFailed=false, pollTimer=null;
   let locationStatus={tone:'idle',text:'抽奖地点：广州琶洲广交会展馆'};
+  let locationRoute, locationRequest;
   const route=()=>location.hash.replace(/^#\/?/,'') || 'wheel';
   const go=r=>{sheet.close(); if(route()===r) render(); else location.hash='/'+r;};
   function notice(text){const el=document.querySelector('#notice');el.textContent=text;clearTimeout(timer);timer=setTimeout(()=>el.textContent='',3200);}
@@ -124,9 +125,11 @@
   function entry(r,title,desc,id){return '<a href="#/'+r+'" class="entry"><span class="icon">'+icon(id)+'</span><span><strong>'+title+'</strong><small>'+desc+'</small></span><span class="arrow">›</span></a>';}
   const date=t=>new Date(t).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
   const statusName={new:'尚未报名',pending:'审核中',approved:'已通过',supplement:'需补充资料',rejected:'审核未通过'};
-  const needsApplication=(status)=>['new','pending','supplement','rejected'].includes(status);
+  function hasDealRegistration(){
+    return state.claims.length>0||state.pools.deal.chances>0;
+  }
   function dealEntryRoute(){
-    return state.pools.deal.chances?'deal-wheel':'deal';
+    return hasDealRegistration()?'deal-wheel':'deal';
   }
   function poolPicker(pool){
     return '<div class="pool-picker">'+icon('flower')+
@@ -136,7 +139,9 @@
   }
   function prizeImage(prize){
     if(prize.image==='assets/prize-1.svg')return picture(1);
-    return prize.image||'assets/carnival-bundle.svg';
+    const name=prize.name?.replace(/^(一等奖|二等奖|三等奖) · /,'');
+    const catalogPrize=[...prizeCatalog.pro,...prizeCatalog.deal].find(item=>item.name===name);
+    return prize.image||catalogPrize?.image||'assets/carnival-bundle.svg';
   }
   function wheelDisc(prizes){
     const count=prizes.length;
@@ -144,29 +149,29 @@
     const divider=Math.min(.4,step/12);
     const sectors=prizes.map((_,i)=>{
       const end=(i+1)*step;
-      const color=i%2?'#fde8ec':'#ffffff';
-      return color+' '+i*step+'deg '+(end-divider)+'deg,#f3cdd5 '+(end-divider)+'deg '+end+'deg';
+      const color=['#82d8d0','#ffad87','#c4b6ef'][i%3];
+      return color+' '+i*step+'deg '+(end-divider)+'deg,#334266 '+(end-divider)+'deg '+end+'deg';
     });
-    const background=count>1?'conic-gradient('+sectors.join(',')+')':'#f8ebeb';
+    const background=count>1?'conic-gradient('+sectors.join(',')+')':'#f5a5ab';
     const imageSize=count>1?Math.min(19,54*Math.sin(Math.PI/count)):19;
     const images=prizes.map((prize,i)=>{
       const angle=sectorCenter(i,count)*Math.PI/180;
       return '<img src="'+esc(prizeImage(prize))+'" alt="'+esc(prize.name)+
-        '" style="left:'+(50+34*Math.sin(angle))+'%;top:'+(50-34*Math.cos(angle))+'%">';
+        '" style="left:'+(50+31*Math.sin(angle))+'%;top:'+(50-31*Math.cos(angle))+'%">'+
+        (count<=4?'<span class="disc-label" style="left:'+(50+31*Math.sin(angle))+'%;top:'+(62-31*Math.cos(angle))+'%">'+esc(prize.name)+'</span>':'');
     }).join('');
     return '<div class="disc" style="background:'+background+';--prize-size:'+imageSize+'%">'+images+'</div>';
   }
   function wheelPage(pool){
     const data=state.pools[pool], list=drawPrizes(data), pro=pool==='pro', status=state.application.status;
-    const action=pro&&status!=='approved'?(status==='pending'?'审核中':needsApplication(status)&&status!=='new'?'补资料':'报名'):!pro&&!data.chances?'登记':'抽奖';
-    const poolLabel=pro?'专业买家奖池':'展商成交奖池';
+    const actionLabel=pro?(status==='new'?'报名':'抽奖'):(hasDealRegistration()?'抽奖':'登记');
     const rulesText=(pro?'专业买家审核通过后，可凭有效资格券参与，本池每人限中一次。':'每笔参与的成交金额须满 500 元，凭证核验通过后发放成交池机会。不同展商可分别参加。成交池每日一个中奖名额，未开出不累计。')+'每次抽奖消耗本池一次机会，仅限在广州琶洲广交会展馆范围内参与。';
     const reasonLine=pro&&state.application.reason&&(status==='supplement'||status==='rejected')?'<p class="hero-reason">审核意见：'+esc(state.application.reason)+'</p>':'';
-    return '<section class="hero">'+poolPicker(pool)+''+(pro?'':'<h1>成交买家 · 幸运转盘</h1>')+'<div class="wheel-balance"><div class="balance">今日剩余抽奖次数<span class="chip">'+data.chances+'</span></div></div>'+(pro&&status!=='approved'?'<div class="hero-meta">'+poolLabel+' · <b>'+(statusName[status]||'')+'</b>'+reasonLine+'</div>':'')+locationPanel()+'</section>'+
-      '<div class="arena"><div class="peg"></div>'+wheelDisc(list)+'<button class="hub" data-action="spin" aria-label="'+action+'">'+action+'</button></div>'+
-      (pro?'':entry('deal','登记新成交','同一展商限参与一次','deal'))+
-      prizeDetails(data.prizes)+(pro?'':serviceDetails())+
-      '<details class="card rules"><summary>活动规则</summary><p>'+rulesText+'</p></details>';
+    return '<div class="garden-stage"><div class="wheel-fireworks" aria-hidden="true">'+
+      '<span></span>'.repeat(16)+'</div><section class="hero">'+poolPicker(pool)+(pro&&status!=='new'&&status!=='approved'?'<div class="hero-meta">专业买家奖池 · <b>'+(statusName[status]||'')+'</b>'+reasonLine+'</div>':'')+locationPanel()+'</section>'+
+      '<div class="arena"><div class="peg"></div>'+wheelDisc(list)+'<button class="hub" data-action="spin">'+actionLabel+'</button></div>'+
+      '<div class="wheel-footer"><div class="wheel-balance"><div class="balance">可抽奖次数<span class="chip">'+data.chances+'</span></div></div>'+
+      '<details class="card rules"><summary>活动规则</summary><p>'+rulesText+'</p></details></div></div>';
   }
   function prizeDetails(prizes) {
     return '<section class="card pool-prizes"><strong>本池奖品</strong>'+prizes.map(prize=>
@@ -194,14 +199,14 @@
   }
   function application(){
     const a=state.application;
-    return heading('专业买家报名')+'<p class="sub">'+(a.status==='pending'?'资料已提交，重新提交将更新本次申请。':esc(a.reason||'提交资质凭证，审核通过后即可抽奖。'))+'</p><form id="application"><label>'+requiredLabel('姓名')+'<input name="name" required maxlength="30" autocomplete="name" value="'+esc(a.name)+'"></label><label>'+requiredLabel('企业／门店名称')+'<input name="company" required maxlength="80" autocomplete="organization" value="'+esc(a.company)+'"></label><label>'+requiredLabel('凭证类型')+'<select name="kind" required>'+['营业执照','个人工作证','职业技能证书'].map(k=>'<option '+(a.kind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>'+upload('资质凭证')+'<label>邀约展商码（选填）<input name="inviteCode" maxlength="6" pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{6}" autocapitalize="characters" autocomplete="off" placeholder="6 位字母和数字"></label><output aria-live="polite"></output><button class="primary wide">提交报名</button></form>'+button('open-deal','已在展位成交？去成交抽奖 ›','textbtn wide');
+    return heading('专业买家报名')+'<p class="sub">'+(a.status==='pending'?'资料已提交，重新提交将更新本次申请。':esc(a.reason||'提交资质凭证，审核通过后即可抽奖。'))+'</p><form id="application"><label>'+requiredLabel('姓名')+'<input name="name" required maxlength="30" autocomplete="name" value="'+esc(a.name)+'"></label><label>'+requiredLabel('企业／门店名称')+'<input name="company" required maxlength="80" autocomplete="organization" value="'+esc(a.company)+'"></label><label>'+requiredLabel('凭证类型')+'<select name="kind" required>'+['营业执照','个人工作证','职业技能证书'].map(k=>'<option '+(a.kind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>'+upload('资质凭证')+'<output aria-live="polite"></output><button class="primary wide">提交报名</button></form>'+button('open-deal','已在展位成交？去成交抽奖 ›','textbtn wide');
   }
   function dealPage(){
-    return '<section class="hero">'+poolPicker('deal')+'<h1>登记成交</h1><p class="sub">输入成交展商提供的专属码，核验通过后即可抽奖。</p></section><form class="card" id="deal"><label>'+requiredLabel('展商专属码')+'<input name="vendorCode" autocomplete="off" required placeholder="' +(host?'输入专属码':'本地示例 CIBE01')+ '"></label><output id="vendor"></output><label>'+requiredLabel('成交金额（元）')+'<input type="number" name="amount" inputmode="decimal" step=".01" min="500" required placeholder="最低 500.00"></label>'+upload('交易凭证图片')+'<output aria-live="polite"></output><button class="primary wide">提交凭证核验</button></form>'+
+    return '<section class="hero">'+poolPicker('deal')+'<h1>登记成交</h1><p class="sub">输入成交展商提供的专属码，核验通过后即可抽奖。</p></section><form class="card" id="deal"><label>'+requiredLabel('展商专属码')+'<input name="vendorCode" autocomplete="off" required placeholder="请向展商获得获取"></label><output id="vendor"></output><label>'+requiredLabel('成交金额（元）')+'<input type="number" name="amount" inputmode="decimal" step=".01" min="500" required placeholder="最低 500.00"></label>'+upload('交易凭证图片')+'<output aria-live="polite"></output><button class="primary wide">提交凭证核验</button></form>'+
     (state.claims.length?'<section class="card"><strong>我的成交登记</strong>'+state.claims.slice().reverse().map(c=>'<div class="result-row"><div>'+esc(c.company||c.vendorCode)+'<small>¥'+esc(c.amount)+'</small></div>'+esc(({pending:'待核验',approved:'已通过',rejected:'未通过'})[c.status])+'</div>').join('')+'</section>':'')+entry('deal-wheel','查看成交转盘','剩余 '+state.pools.deal.chances+' 次','wheel')+serviceDetails();
   }
   function invites(){const rows=state.invites, count=rows.filter(r=>r.status==='approved').length;
-    return '<section class="hero"><div class="eyebrow">专业买家奖池</div><h1>我的邀约</h1><p class="sub">好友通过审核后，获得一次抽奖机会。</p></section><section class="card"><div class="row"><strong>成功邀约 '+count+' 人</strong><small>剩余 '+Math.max(0,state.inviteCap-count)+' 次</small></div><div class="invite-code"><small>专属展商码</small><strong>'+esc(state.inviteCode||'暂未发放')+'</strong><small>受邀者可在专业买家报名时填写</small></div></section><section class="card"><strong>我的邀约记录</strong>'+(rows.length?rows.map(r=>'<div class="result-row"><div>'+esc(r.displayName)+'<small>'+esc(statusName[r.status])+'</small></div>'+esc(r.rewarded?'已奖励 1 次':'待发放')+'</div>').join(''):'<div class="empty">还没有邀约记录</div>')+'</section>';}
+    return '<section class="hero"><div class="eyebrow">专业买家奖池</div><h1>我的邀约</h1><p class="sub">好友通过审核后，获得一次抽奖机会。</p></section><section class="card"><div class="row"><strong>成功邀约 '+count+' 人</strong><small>剩余 '+Math.max(0,state.inviteCap-count)+' 次</small></div><div class="invite-code">'+(host?'<small>展商专属码请向展商获取，用于报名归属与成交核验。</small>':'<small>本地演示邀约码</small><strong>'+esc(state.inviteCode||'暂未发放')+'</strong>')+'</div></section><section class="card"><strong>我的邀约记录</strong>'+(rows.length?rows.map(r=>'<div class="result-row"><div>'+esc(r.displayName)+'<small>'+esc(statusName[r.status])+'</small></div>'+esc(r.rewarded?'已奖励 1 次':'待发放')+'</div>').join(''):'<div class="empty">还没有邀约记录</div>')+'</section>';}
   function prizes(){const filter=route().split('/')[1], rows=state.wins.filter(w=>!filter||w.pool===filter).slice().sort((a,b)=>b.at-a.at);
     return '<section class="hero"><div class="eyebrow">中奖记录</div><h1>我的奖品</h1></section><div class="tabs">'+[['','全部'],['pro','专业买家'],['deal','展商成交']].map(([id,label])=>'<a class="'+((filter||'')===id?'on':'')+'" href="#/prizes'+(id?'/'+id:'')+'">'+label+'</a>').join('')+'</div><div class="card">'+(rows.length?rows.map(w=>'<div class="result-row"><img src="'+esc(w.image)+'" alt=""><div><strong>'+esc(w.name)+'</strong><small>'+titles[w.pool]+(w.vendor?' · '+esc(w.vendor):'')+'</small></div><small>'+esc(date(w.at))+'</small></div>').join(''):'<div class="empty">暂无中奖记录</div>')+'</div>';}
   function render(){
@@ -209,7 +214,12 @@
     const r=route();
     const active=r.startsWith('prizes')?'prizes':r==='invite'?'invite':'wheel';
     const body=active==='prizes'?prizes():active==='invite'?invites():r==='deal'?dealPage():wheelPage(r==='deal-wheel'?'deal':'pro');
+    app.classList.toggle('gift-page',active==='wheel');
+    app.classList.toggle('records-page',active!=='wheel');
     app.innerHTML='<header class="top"><span class="brand">CIBE广州展-万有引力嘉年华</span></header>'+body+nav(active);
+    const enteringWheel=r!==locationRoute&&active==='wheel'&&r!=='deal';
+    locationRoute=r;
+    if(enteringWheel)checkLocation().catch(()=>{});
     if(firstSheet){firstSheet=false;if(r==='wheel'&&state.application.status==='new')dialog(application());}
   }
   function previewTransaction(update){
@@ -308,12 +318,11 @@
     catch{if(seq===vendorSeq)out.textContent='展商信息加载失败，请重试';}
   }
   function imageData(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('图片读取失败，请重新选择'));reader.readAsDataURL(file);});}
-  // Venue center in WGS84, converted from GCJ-02 (23.100952, 113.360903).
-  const venue={lat:23.1034987,lng:113.3554217,radius:1200};
+  const defaultVenue={lat:23.103,lng:113.361,radius:1200,maxAccuracy:80};
   function locationPanel(){
     return '<div class="location-panel"><span data-location-status role="status" class="location-status '+locationStatus.tone+'">'+
       esc(locationStatus.text)+'</span><button type="button" class="location-check" data-action="locate"'+
-      (locationStatus.tone==='checking'?' disabled':'')+'>检测定位</button>'+
+      (locationStatus.tone==='blocked'?'':' hidden')+'>重新定位</button>'+
       '<small data-device-location'+(locationStatus.device?'':' hidden')+'>'+esc(locationStatus.device)+'</small>'+
       (preview&&!host?'<small>本地演示抽奖不要求到场</small>':'')+'</div>';
   }
@@ -326,9 +335,15 @@
     const details=document.querySelector('[data-device-location]');
     details.textContent=device||'';
     details.hidden=!device;
-    document.querySelector('[data-action=locate]').disabled=tone==='checking'||busy;
+    document.querySelector('[data-action=locate]').hidden=tone!=='blocked';
   }
-  async function checkLocation(){
+  function checkLocation(){
+    if(!locationRequest){
+      locationRequest=verifyLocation().finally(()=>{locationRequest=null;});
+    }
+    return locationRequest;
+  }
+  async function verifyLocation(){
     setLocationStatus('checking','正在检测定位…');
     let position;
     try{
@@ -338,15 +353,15 @@
       throw error;
     }
     const {lat,lng,accuracy}=position;
+    const venue=state.venue||defaultVenue;
     const rad=Math.PI/180;
     const a=Math.sin((lat-venue.lat)*rad/2)**2+
       Math.cos(lat*rad)*Math.cos(venue.lat*rad)*Math.sin((lng-venue.lng)*rad/2)**2;
     const distance=2*6371000*Math.asin(Math.sqrt(Math.min(1,a)));
     const distanceLabel=distance<1000?Math.round(distance)+' 米':(distance/1000).toFixed(1)+' 公里';
-    const device='设备定位：纬度 '+lat.toFixed(5)+'，经度 '+lng.toFixed(5)+
-      ' · 估计误差 '+Math.ceil(accuracy)+' 米 · 距展馆中心 '+distanceLabel;
-    const reason=distance>venue.radius?'请到广州琶洲广交会展馆范围内再抽奖':
-      distance+accuracy>venue.radius?'定位精度不足，请进入展馆或到开阔处重试':'';
+    const device='定位精度约 '+Math.ceil(accuracy)+' 米 · 距展馆中心 '+distanceLabel;
+    const reason=accuracy>venue.maxAccuracy?'定位精度不足，请到展馆内开阔处重试':
+      distance>venue.radius?'请到广州琶洲广交会展馆范围内再抽奖':'';
     if(reason){
       setLocationStatus('blocked',reason,device);
       throw Error(reason);
@@ -356,13 +371,17 @@
   }
   function coordinate(){
     return new Promise((resolve,reject)=>{
+      if(!window.isSecureContext){
+        reject(Error('请通过 HTTPS 打开活动页并开启定位'));
+        return;
+      }
       if(!navigator.geolocation){
         reject(Error('当前环境无法定位，请在支持定位的小程序或浏览器中打开'));
         return;
       }
       navigator.geolocation.getCurrentPosition(({coords})=>{
         const {latitude:lat,longitude:lng,accuracy}=coords;
-        if(![lat,lng,accuracy].every(Number.isFinite)||accuracy<0){
+        if(![lat,lng,accuracy].every(Number.isFinite)||accuracy<=0){
           reject(Error('定位结果不完整，请重新定位'));
           return;
         }
@@ -387,7 +406,14 @@
       if(state.application.status==='pending')dialog(heading('报名审核中')+'<p class="sub">审核结果将在此更新。</p>'+button('retry','刷新审核结果')+button('apply','更新报名资料','textbtn wide')+button('open-deal','去成交买家抽奖','textbtn wide'));
       else dialog(application());return;
     }
-    if(!state.pools[pool].chances){if(pool==='deal')go('deal');else dialog(heading('本池次数已用完')+'<p class="sub">邀约同行完成报名并通过审核，可获得专业买家池机会。</p>'+button('invite','去邀约'));return;}
+    if(pool==='deal'&&!hasDealRegistration()){go('deal');return;}
+    if(!state.pools[pool].chances){
+      if(pool==='deal'){
+        const message=state.claims.some(claim=>claim.status==='pending')?'成交登记正在核验，核验通过后可抽奖。':'可查看成交登记记录或登记新的成交。';
+        dialog(heading('暂无可抽奖次数')+'<p class="sub">'+message+'</p><a class="primary wide" href="#/deal">查看成交登记</a>');
+      }else dialog(heading('本池次数已用完')+'<p class="sub">邀约同行完成报名并通过审核，可获得专业买家池机会。</p>'+button('invite','去邀约'));
+      return;
+    }
     busy=true;const hub=document.querySelector('.hub');hub.disabled=true;const disc=document.querySelector('.disc'), list=drawPrizes(state.pools[pool]);
     try{
       let win, loseMessage, syncPending=false;
@@ -438,10 +464,7 @@
       const f=new FormData(form), file=f.get('proof');
       if(!file?.size||!file.type.startsWith('image/'))throw Error('请选择凭证图片');
       if(form.id==='application'){
-        const inviteCode=f.get('inviteCode').trim().toUpperCase();
-        if(inviteCode&&!inviteCodePattern.test(inviteCode))throw Error('邀约展商码须为 6 位字母和数字');
-        if(inviteCode&&inviteCode===state.inviteCode)throw Error('不能填写自己的邀约展商码');
-        const info={name:f.get('name').trim(),company:f.get('company').trim(),kind:f.get('kind'),...(inviteCode?{inviteCode}:{})};
+        const info={name:f.get('name').trim(),company:f.get('company').trim(),kind:f.get('kind')};
         if(!info.name||!info.company)throw Error('请填写姓名和企业／门店名称');
         if(host){await host.submitApplication({...info,file});state=await host.getState();}
         else{const proof=await imageData(file);await localChange(s=>s.application={...info,status:'pending',proof});}
@@ -489,7 +512,7 @@
       try{await checkLocation();}catch{/* The status row shows the reason. */}
       return;
     }
-    if(act==='spin'&&locationStatus.tone!=='checking')await spin();
+    if(act==='spin')await spin();
     if(act==='retry'){sheet.close();await refresh();}
     if(act==='invite'||act==='prizes')go(act);
     if(act==='remove'){const form=e.target.closest('form');form.elements.proof.value='';form.elements.proof.dispatchEvent(new Event('change',{bubbles:true}));}

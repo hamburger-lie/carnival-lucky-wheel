@@ -43,6 +43,9 @@ CREATE TABLE prizes (
  name VARCHAR(150) NOT NULL, total INT NOT NULL, remaining INT NOT NULL,
  prize_date DATE, weight INT NOT NULL DEFAULT 0
 );
+CREATE TABLE prize_rates (
+ prize_id INTEGER PRIMARY KEY, basis_points INTEGER NOT NULL
+);
 CREATE TABLE draws (
  id INTEGER PRIMARY KEY AUTOINCREMENT, request_key VARCHAR(100) NOT NULL UNIQUE, coupon_id BIGINT NOT NULL UNIQUE,
  user_id BIGINT NOT NULL, prize_id BIGINT, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -61,4 +64,11 @@ CREATE TABLE audit_logs (
 INSERT INTO users(id,phone,name,role) VALUES (1,'13800000001','工作人员','admin'),(2,'13800000003','展商','merchant'),(3,'13800000002','林女士','buyer');
 INSERT INTO applications(user_id,sector,credential_number,status) VALUES(3,'专业美容院线','LOCAL-001','approved');
 INSERT INTO booths(name,area,quota,owner_id) VALUES('花漾美业 · A08',18,8,2);
-INSERT INTO prizes(pool,name,total,remaining,weight) VALUES('qualification','华为平板',5,5,100),('transaction','创业扶持大奖包',1,1,100);
+INSERT INTO prizes(id,pool,name,total,remaining) VALUES
+ (1,'qualification','一等奖 · iPhone 18',30,30),
+ (2,'transaction','一等奖 · iPhone 18',1,1),
+ (3,'qualification','二等奖 · 华为平板',50,50),
+ (4,'qualification','三等奖 · AirPods',100,100),
+ (5,'transaction','二等奖 · 华为平板',1,1),
+ (6,'transaction','三等奖 · Pocket 4 全能套装',1,1);
+INSERT INTO prize_rates(prize_id,basis_points) VALUES (1,1500),(3,2500),(4,5000);

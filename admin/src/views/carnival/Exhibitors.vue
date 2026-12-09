@@ -57,8 +57,8 @@ async function submit(path: string, payload: any, message: string) {
     ruleOpen.value = false;
     addOpen.value = false;
     editMode.value = "";
-    if (path === "new-booth" && result.inviteCode && result.dealCode) {
-      success.value = `${message} · 邀约码 ${result.inviteCode} · 成交码 ${result.dealCode}`;
+    if (path === "new-booth" && result.code) {
+      success.value = `${message} · 展商专属码 ${result.code}`;
     } else success.value = message;
     emit("refresh");
   } catch (e: any) { error.value = e.message || "保存失败，请重试"; }
@@ -99,7 +99,7 @@ function saveEdit() {
     </section>
     <section class="list-card">
       <div class="list-heading">
-        <div><h3>展商列表 <span class="count">{{ booths.length }}</span></h3><p>查看展位信息和发放额度</p></div>
+        <div><h3>展商列表 <span class="count">{{ booths.length }}</span></h3><p>每家企业固定一个 6 位字母数字专属码，报名归属和成交核验共用。</p></div>
         <el-button type="primary" @click="openAdd">＋ 新增展位</el-button>
       </div>
       <div class="list-toolbar">
@@ -109,15 +109,9 @@ function saveEdit() {
       <el-table :data="rows" empty-text="暂无匹配的展商" class="exhibitor-table">
         <el-table-column label="企业 / 联系人" min-width="180"><template #default="{ row }"><strong>{{ row.name }}</strong><small>{{ row.contact_phone }}</small></template></el-table-column>
         <el-table-column label="展位" min-width="130"><template #default="{ row }"><span>{{ row.booth_number || "未填写" }}</span><small>{{ row.area }} ㎡</small></template></el-table-column>
-        <el-table-column label="邀约码（报名）" min-width="120">
+        <el-table-column label="展商专属码" min-width="140">
           <template #default="{ row }">
-            <CopyText v-if="row.inviteCode" :text="row.inviteCode" class="code pub-code" title="点击复制 6 位邀约码" />
-            <span v-else class="muted">生成中…</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="成交码（买家核验）" min-width="140">
-          <template #default="{ row }">
-            <CopyText v-if="row.dealCode" :text="row.dealCode" class="code pub-code" title="点击复制 6 位成交码" />
+            <CopyText v-if="row.code" :text="row.code" class="code pub-code" title="点击复制 6 位展商专属码" />
             <span v-else class="muted">生成中…</span>
           </template>
         </el-table-column>

@@ -21,6 +21,7 @@ import {
 import mysql from 'mysql2/promise';
 import {
   ensureBoothPublicCodes,
+  ensureCompanyCode,
   matchTransactionReceipt,
   pavilionFence,
   resolveDealCodeInput,
@@ -48,6 +49,24 @@ function imageUrl(value: unknown) {
   throw new BadRequestException('图片地址须为有效 HTTPS 链接');
 }
 
+function prizeImage(value: unknown) {
+  if (typeof value === 'string' && value.startsWith('data:')) {
+    if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value))
+      throw new BadRequestException('奖品图片仅支持 PNG、JPG、WebP');
+    const bytes = Buffer.from(value.slice(value.indexOf(',') + 1), 'base64');
+    if (bytes.length > 2 * 1024 * 1024)
+      throw new BadRequestException('奖品图片请控制在 2MB 以内');
+    const png = bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+    const webp = bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+    const mime = value.slice(5, value.indexOf(';'));
+    if (!(mime === 'image/png' && png || mime === 'image/jpeg' && jpeg || mime === 'image/webp' && webp))
+      throw new BadRequestException('图片文件格式无效');
+    return value;
+  }
+  return imageUrl(value);
+}
+
 @Controller()
 export class AppController {
   async onModuleInit() {
@@ -59,15 +78,17 @@ export class AppController {
     await db.query("CREATE TABLE IF NOT EXISTS evidence (transaction_id BIGINT PRIMARY KEY, digest VARCHAR(64) UNIQUE, image_path VARCHAR(180), parsed TEXT, reason TEXT)");
     await db.query("INSERT IGNORE INTO coupons(user_id,type,source_type,source_id) SELECT a.user_id,'qualification','approval',a.id FROM applications a WHERE a.status='approved' AND NOT EXISTS (SELECT 1 FROM coupons c WHERE c.user_id=a.user_id AND c.type='qualification' AND c.source_type IN ('approval','checkin','invite'))");
     await db.query("CREATE TABLE IF NOT EXISTS company_codes (company VARCHAR(150) PRIMARY KEY, code VARCHAR(40) UNIQUE)");
+    await db.query("CREATE TABLE IF NOT EXISTS company_code_aliases (code VARCHAR(40) PRIMARY KEY, company VARCHAR(150) NOT NULL)");
     await db.query("CREATE TABLE IF NOT EXISTS booth_public_codes (booth_id BIGINT PRIMARY KEY, invite_code CHAR(6) NOT NULL UNIQUE, deal_code CHAR(6) NOT NULL UNIQUE)");
     await db.query("CREATE TABLE IF NOT EXISTS exhibitor_attributions (application_id BIGINT PRIMARY KEY, booth_id BIGINT NOT NULL, invite_code CHAR(6) NOT NULL, created TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
-    const [allBooths]: any = await db.query('SELECT id FROM booths');
-    for (const row of allBooths) await ensureBoothPublicCodes(row.id);
+    const [allBooths]: any = await db.query('SELECT id,name FROM booths');
+    for (const row of allBooths) {
+      await ensureBoothPublicCodes(row.id);
+      await ensureCompanyCode(row.name);
+    }
   }
   async companyCode(name:string) {
-    await db.query("INSERT IGNORE INTO company_codes(company,code) VALUES (?,?)",[name,randomUUID()]);
-    const [rows]:any=await db.query("SELECT code FROM company_codes WHERE company=?",[name]);
-    return rows[0].code;
+    return ensureCompanyCode(name);
   }
   @Get('activity')
   async activity() {
@@ -126,9 +147,8 @@ export class AppController {
       const lookup=new Map(codes.map((r:any)=>[r.company,r.code]));
       for (const booth of booths as any[]) {
         booth.code = lookup.get(booth.name) || (await this.companyCode(booth.name));
-        const codes = await ensureBoothPublicCodes(booth.id);
-        booth.inviteCode = codes.invite_code;
-        booth.dealCode = codes.deal_code;
+        booth.inviteCode = booth.code;
+        booth.dealCode = booth.code;
       }
     }
     const result: any = {
@@ -337,12 +357,12 @@ export class AppController {
       .trim()
       .toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(code))
-      throw new BadRequestException('请输入 6 位展商邀约码');
+      throw new BadRequestException('请输入 6 位展商专属码');
     const [rows]: any = await db.query(
-      'SELECT b.id,b.name FROM booths b JOIN booth_public_codes c ON c.booth_id=b.id WHERE c.invite_code=?',
-      [code],
+      'SELECT b.id,b.name FROM booths b JOIN booth_public_codes c ON c.booth_id=b.id JOIN company_codes k ON k.company=b.name WHERE k.code=? OR c.invite_code=? ORDER BY b.id',
+      [code, code],
     );
-    if (!rows.length) throw new BadRequestException('邀约码无效');
+    if (!rows.length) throw new BadRequestException('展商专属码无效');
     return { valid: true, boothId: rows[0].id, boothName: rows[0].name, inviteCode: code };
   }
 
@@ -409,8 +429,8 @@ export class AppController {
         .toUpperCase();
       if (inviteCode) {
         const [booth]: any = await c.query(
-          'SELECT booth_id FROM booth_public_codes WHERE invite_code=?',
-          [inviteCode],
+          'SELECT b.id booth_id FROM booths b JOIN booth_public_codes c ON c.booth_id=b.id JOIN company_codes k ON k.company=b.name WHERE k.code=? OR c.invite_code=? ORDER BY b.id',
+          [inviteCode, inviteCode],
         );
         if (!booth.length) throw new BadRequestException('展商邀约码无效');
         await c.query(
@@ -835,8 +855,8 @@ export class AppController {
       );
       if (inviteCode && appRow.length) {
         const [booth]: any = await c.query(
-          'SELECT booth_id FROM booth_public_codes WHERE invite_code=?',
-          [inviteCode],
+          'SELECT b.id booth_id FROM booths b JOIN booth_public_codes c ON c.booth_id=b.id JOIN company_codes k ON k.company=b.name WHERE k.code=? OR c.invite_code=? ORDER BY b.id',
+          [inviteCode, inviteCode],
         );
         if (!booth.length) throw new BadRequestException('展商邀约码无效');
         await c.query(
@@ -1051,9 +1071,8 @@ export class AppController {
   }
   @Post('lookup-code')
   async lookupCode(@Body() b:any) {
-    const [rows]:any=await db.query("SELECT company FROM company_codes WHERE code=?",[String(b.code || '').trim()]);
-    if (!rows.length) throw new BadRequestException('没有找到该展商码');
-    return {company:rows[0].company};
+    const resolved = await resolveDealCodeInput(b.code);
+    return {company:resolved.boothName};
   }
   @Post('booth-number')
   async boothNumber(@Body() b:any) {
@@ -1075,12 +1094,14 @@ export class AppController {
     if (!String(b.boothNumber || '').trim()) throw new BadRequestException('请填写展位号');
     const [created]:any=await db.query('INSERT INTO booths(name,area,quota,owner_id) VALUES (?,?,?,?)',[b.name.trim(),b.area,quota,owners[0].id]);
     await db.query('INSERT INTO booth_details(booth_id,booth_number) VALUES (?,?)',[created.insertId,String(b.boothNumber).trim()]);
-    const codes = await ensureBoothPublicCodes(created.insertId);
+    await ensureBoothPublicCodes(created.insertId);
+    const code = await this.companyCode(b.name.trim());
     return {
       ok: true,
       boothId: created.insertId,
-      inviteCode: codes.invite_code,
-      dealCode: codes.deal_code,
+      code,
+      inviteCode: code,
+      dealCode: code,
     };
   }
   @Post('transaction')
@@ -1156,6 +1177,7 @@ export class AppController {
   }
   @Post('confirm')
   async confirm(@Body() b: any) {
+    const resolved = await resolveDealCodeInput(b.code);
     const c = await db.getConnection();
     try {
       await c.beginTransaction();
@@ -1170,8 +1192,8 @@ export class AppController {
       }
       if (rows[0].status !== 'pending')
         throw new BadRequestException('交易已处理');
-      const [proof]:any=await c.query("SELECT e.reason,k.code FROM evidence e JOIN transactions t ON e.transaction_id=t.id JOIN booths b ON t.booth_id=b.id JOIN company_codes k ON k.company=b.name WHERE t.id=?",[b.id]);
-      if(!proof.length || proof[0].reason || proof[0].code!==String(b.code||'').trim()) throw new BadRequestException('专属码或凭证核验未通过');
+      const [proof]:any=await c.query("SELECT e.reason,b.name company FROM evidence e JOIN transactions t ON e.transaction_id=t.id JOIN booths b ON t.booth_id=b.id WHERE t.id=?",[b.id]);
+      if(!proof.length || proof[0].reason || proof[0].company!==resolved.boothName) throw new BadRequestException('专属码或凭证核验未通过');
       await c.query(
         "UPDATE transactions SET status='confirmed',confirmed_at=NOW() WHERE id=?",
         [b.id],
@@ -1319,7 +1341,7 @@ export class AppController {
   }
   @Post('prizes')
   async savePrize(@Body() b: any) {
-    const image = b.image == null ? undefined : imageUrl(b.image);
+    const image = b.image == null ? undefined : prizeImage(b.image);
     const name = String(b.name || '').trim();
     if (
       !name ||

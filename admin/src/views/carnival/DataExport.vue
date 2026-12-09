@@ -65,7 +65,7 @@ const exportTypes = [
     title: "展商额度使用情况",
     table: "booths",
     fields:
-      "name:企业名称,booth_number:展位号,area:展位面积,contact_phone:联系人手机号,inviteCode:邀约码6位,dealCode:成交码6位,code:旧版长码,quota:可发放次数,used:已发放次数,remaining:剩余额度",
+      "name:企业名称,booth_number:展位号,area:展位面积,contact_phone:联系人手机号,code:展商专属码,quota:可发放次数,used:已发放次数,remaining:剩余额度",
     module: "展商",
     hint: "当前额度与已发放次数快照",
   },
