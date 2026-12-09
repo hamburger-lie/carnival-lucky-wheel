@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中国国际美博会（CIBE）· 定位检测</title>
+<meta name="description" content="检测你是否位于中国国际美博会（CIBE）· 广交会展馆（广州国际会展中心 · 琶洲）的判定范围内。">
+<style>
+  :root{
+    --bg:#ffffff;
+    --line:rgba(0,0,0,.10);
+    --text:#1f1a1f;
+    --muted:#7a7076;
+    --rose:#c8102e;
+    --gold:#a30c24;
+    --green:#1bb27a;
+    --red:#e04848;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:-20% -10% auto -10%;
+    height:80vh;
+    background:
+      radial-gradient(55% 55% at 18% 0%,rgba(200,16,46,.10),transparent 70%),
+      radial-gradient(45% 45% at 88% 8%,rgba(200,16,46,.05),transparent 70%);
+    pointer-events:none;
+    filter:blur(6px);
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    background-image:linear-gradient(rgba(0,0,0,.035) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(0,0,0,.035) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(80% 60% at 50% 0%,#000 0%,transparent 85%);
+    -webkit-mask-image:radial-gradient(80% 60% at 50% 0%,#000 0%,transparent 85%);
+    pointer-events:none;
+  }
+  main{
+    position:relative;
+    max-width:1000px;
+    margin:0 auto;
+    padding:56px 22px 72px;
+  }
+
+  /* ---------- header ---------- */
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    font-size:12px;
+    letter-spacing:.16em;
+    color:var(--muted);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:7px 14px;
+    background:rgba(0,0,0,.025);
+  }
+  .eyebrow .pip{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--rose);
+    box-shadow:0 0 10px var(--rose);
+    animation:pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  h1{
+    margin:22px 0 12px;
+    font-size:clamp(30px,5.2vw,46px);
+    line-height:1.12;
+    letter-spacing:-.02em;
+    font-weight:800;
+  }
+  h1 .hl{
+    background:linear-gradient(100deg,#e4294a,#930a20);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .sub{
+    margin:0;
+    max-width:560px;
+    color:var(--muted);
+    font-size:15px;
+    line-height:1.7;
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    margin-top:34px;
+    display:flex;
+    align-items:center;
+    gap:30px;
+    padding:26px 28px;
+    border-radius:24px;
+    border:1px solid var(--line);
+    background:linear-gradient(150deg,#ffffff,#faf7f5);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    box-shadow:0 30px 60px -42px rgba(0,0,0,.28);
+    transition:border-color .35s ease, box-shadow .35s ease;
+  }
+  .hero.is-inside{
+    border-color:rgba(71,224,160,.4);
+    box-shadow:0 0 0 1px rgba(71,224,160,.12),0 30px 70px -40px rgba(71,224,160,.55);
+  }
+  .radar{
+    position:relative;
+    flex:0 0 auto;
+    width:136px;height:136px;
+    border-radius:50%;
+    overflow:hidden;
+    background:radial-gradient(circle at 50% 50%,rgba(200,16,46,.12),transparent 65%),#fff7f8;
+    border:1px solid rgba(200,16,46,.22);
+    box-shadow:inset 0 0 30px rgba(200,16,46,.08),0 0 0 9px rgba(200,16,46,.04);
+  }
+  .radar .ring{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    border-radius:50%;border:1px solid rgba(200,16,46,.12);
+  }
+  .radar .ring.r1{width:70%;height:70%}
+  .radar .ring.r2{width:38%;height:38%}
+  .radar .cross-h,.radar .cross-v{
+    position:absolute;left:50%;top:50%;background:rgba(200,16,46,.10);
+  }
+  .radar .cross-h{width:100%;height:1px;transform:translate(-50%,-50%)}
+  .radar .cross-v{width:1px;height:100%;transform:translate(-50%,-50%)}
+  .radar .sweep{
+    position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(from 0deg,rgba(200,16,46,.55),rgba(200,16,46,0) 30%);
+    animation:spin 3.2s linear infinite;
+  }
+  .radar .sweep.idle{animation-play-state:paused;opacity:.28}
+  .radar .core{
+    position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;
+    background:var(--rose);transform:translate(-50%,-50%);
+    box-shadow:0 0 14px var(--rose);
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .hero-text{min-width:0}
+  .status{
+    margin:0;
+    font-size:clamp(20px,3vw,26px);
+    font-weight:700;
+    letter-spacing:-.01em;
+  }
+  .status.ok{color:var(--green)}
+  .status.no{color:var(--text)}
+  .status.err{color:var(--red)}
+  .hint{
+    margin:8px 0 18px;
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.6;
+  }
+  .btn{
+    appearance:none;
+    border:1px solid transparent;
+    background:linear-gradient(160deg,#d6203c,#b30d26);
+    color:#fff;
+    font-size:14px;
+    font-weight:600;
+    padding:10px 20px;
+    border-radius:999px;
+    cursor:pointer;
+    font-family:inherit;
+    transition:transform .15s ease,box-shadow .25s ease,opacity .2s ease;
+  }
+  .btn:hover{box-shadow:0 10px 26px -12px rgba(163,12,36,.75)}
+  .btn:active{transform:scale(.97)}
+  .btn[disabled]{opacity:.5;cursor:default}
+
+  /* ---------- zone cards ---------- */
+  .zones{
+    margin-top:18px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(310px,1fr));
+    gap:16px;
+  }
+  .card{
+    position:relative;
+    padding:22px;
+    border-radius:20px;
+    border:1px solid var(--line);
+    background:linear-gradient(160deg,#ffffff,#faf7f5);
+    transition:border-color .35s ease,box-shadow .35s ease,transform .35s ease;
+  }
+  .card.inside{
+    border-color:rgba(71,224,160,.45);
+    box-shadow:0 0 0 1px rgba(71,224,160,.18),0 24px 50px -34px rgba(71,224,160,.85);
+    transform:translateY(-2px);
+  }
+  .card-top{display:flex;gap:16px;align-items:flex-start}
+  .scope{
+    flex:0 0 auto;
+    position:relative;
+    width:58px;height:58px;
+    border-radius:50%;
+    border:1px solid rgba(0,0,0,.10);
+    background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.04),transparent 70%);
+  }
+  .scope::before,.scope::after{
+    content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    border-radius:50%;border:1px dashed rgba(0,0,0,.10);
+  }
+  .scope::before{width:66%;height:66%}
+  .scope::after{width:33%;height:33%}
+  .scope .blip{
+    position:absolute;left:50%;top:50%;
+    width:9px;height:9px;border-radius:50%;
+    background:var(--dot,#c8102e);
+    box-shadow:0 0 10px var(--dot,#c8102e);
+    transform:translate(-50%,-50%);
+    opacity:0;
+    transition:opacity .4s ease,left .5s cubic-bezier(.2,.9,.3,1),top .5s cubic-bezier(.2,.9,.3,1);
+  }
+  .scope .blip.show{opacity:1}
+  .card.inside .scope .blip{--dot:var(--green);background:var(--green);box-shadow:0 0 12px var(--green)}
+
+  .card-info{min-width:0;flex:1}
+  .card-info h2{
+    margin:0;
+    font-size:16px;
+    font-weight:700;
+    line-height:1.35;
+    letter-spacing:-.005em;
+  }
+  .alias{
+    margin:4px 0 0;
+    font-size:12.5px;
+    color:var(--gold);
+    letter-spacing:.02em;
+  }
+  .addr{
+    margin:6px 0 0;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.5;
+  }
+  .badge{
+    flex:0 0 auto;
+    font-size:12px;
+    font-weight:600;
+    padding:5px 11px;
+    border-radius:999px;
+    border:1px solid rgba(0,0,0,.12);
+    color:var(--muted);
+    background:rgba(0,0,0,.04);
+    white-space:nowrap;
+    transition:all .3s ease;
+  }
+  .card.inside .badge{
+    color:var(--green);
+    border-color:rgba(71,224,160,.5);
+    background:rgba(71,224,160,.12);
+  }
+  .metric{
+    display:flex;
+    gap:26px;
+    margin-top:18px;
+    padding-top:15px;
+    border-top:1px solid rgba(0,0,0,.08);
+  }
+  .metric .k{display:block;font-size:11px;color:var(--muted);letter-spacing:.06em}
+  .metric .v{display:block;margin-top:4px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* ---------- meta ---------- */
+  .meta{
+    margin-top:18px;
+    padding:18px 22px;
+    border-radius:16px;
+    border:1px solid rgba(200,16,46,.28);
+    background:linear-gradient(135deg,#fff1f3 0%,#fde3e8 100%);
+    box-shadow:0 10px 30px -14px rgba(163,12,36,.3);
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 28px;
+    font-size:13px;
+    color:#7d2431;
+  }
+  .meta b{color:#a30c24;font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* ---------- test mode ---------- */
+  .test{
+    margin-top:22px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:9px;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .test .lbl{letter-spacing:.1em;margin-right:4px}
+
+  .chip{
+    appearance:none;
+    border:1px solid rgba(0,0,0,.12);
+    background:rgba(0,0,0,.035);
+    color:var(--muted);
+    font-family:inherit;
+    font-size:12px;
+    padding:6px 13px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:all .2s ease;
+  }
+  .chip:hover{color:var(--text);border-color:rgba(0,0,0,.28);background:rgba(0,0,0,.06)}
+
+  footer{
+    margin-top:44px;
+    font-size:11.5px;
+    color:rgba(0,0,0,.45);
+    line-height:1.8;
+  }
+
+  @media (max-width:620px){
+    main{padding:40px 18px 60px}
+    .hero{flex-direction:column;text-align:center;padding:26px 20px;gap:22px}
+    .hero-text{display:flex;flex-direction:column;align-items:center}
+    .metric{gap:20px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>您在<span class="hl">CIBE 广州国际美博会展馆</span>吗？</h1>
+
+  <section class="hero" id="hero" aria-live="polite">
+    <div class="radar" id="radar">
+      <div class="sweep idle" id="sweep"></div>
+      <div class="ring r1"></div>
+      <div class="ring r2"></div>
+      <div class="cross-h"></div>
+      <div class="cross-v"></div>
+      <div class="core"></div>
+    </div>
+    <div class="hero-text">
+      <p class="status" id="status">正在获取定位…</p>
+      <p class="hint" id="hint">请在弹窗中允许访问位置信息</p>
+      <button class="btn" id="refresh" type="button">重新定位</button>
+    </div>
+  </section>
+
+  <section class="zones" id="zones"></section>
+
+  <section class="meta" id="meta">
+    <span>当前位置：<b id="addr">—</b></span>
+    <span>当前坐标：<b id="coord">—</b></span>
+    <span>定位精度：<b id="acc">—</b></span>
+    <span>数据来源：<b id="src">—</b></span>
+  </section>
+
+  <div class="test">
+    <span class="lbl">测试模式</span>
+    <button class="chip" type="button" data-test="center">模拟 · 展馆中心</button>
+    <button class="chip" type="button" data-test="edge">模拟 · 距中心 1 km</button>
+    <button class="chip" type="button" data-test="tower">模拟 · 广州塔</button>
+  </div>
+
+  <footer>
+    坐标经 WGS-84 → GCJ-02 转换后与展馆点位比对，半径 1.2 km 内视为「范围内」。<br>
+    浏览器定位需在 HTTPS 环境下使用；室内定位存在一定误差，结果仅供参考。
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* 场馆点位（GCJ-02）与判定半径（米） */
+  var ZONES = [
+    {
+      id: "gic",
+      name: "中国国际美博会（CIBE）",
+      alias: "广交会展馆 · 广州国际会展中心 · 琶洲",
+      address: "广州市海珠区阅江中路380号",
+      lat: 23.100952,
+      lng: 113.360903,
+      radius: 1200
+    }
+  ];
+
+  var SIM = {
+    center: { lat: 23.10095, lng: 113.36090, acc: 20 },
+    edge:   { lat: 23.10095, lng: 113.37115, acc: 20 },
+    tower:  { lat: 23.10660, lng: 113.32450, acc: 25 }
+  };
+
+  var el = {
+    hero: document.getElementById("hero"),
+    status: document.getElementById("status"),
+    hint: document.getElementById("hint"),
+    refresh: document.getElementById("refresh"),
+    zones: document.getElementById("zones"),
+    coord: document.getElementById("coord"),
+    acc: document.getElementById("acc"),
+    src: document.getElementById("src"),
+    addr: document.getElementById("addr"),
+    sweep: document.getElementById("sweep")
+  };
+
+  /* ---------- 坐标转换 WGS-84 -> GCJ-02 ---------- */
+  var PI = Math.PI, A = 6378245.0, EE = 0.00669342162296594323;
+
+  function outOfChina(lng, lat) {
+    return !(lng > 73.66 && lng < 135.05 && lat > 3.86 && lat < 53.55);
+  }
+  function tLat(x, y) {
+    var r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+    r += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
+    r += (20 * Math.sin(y * PI) + 40 * Math.sin(y / 3 * PI)) * 2 / 3;
+    r += (160 * Math.sin(y / 12 * PI) + 320 * Math.sin(y * PI / 30)) * 2 / 3;
+    return r;
+  }
+  function tLng(x, y) {
+    var r = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+    r += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
+    r += (20 * Math.sin(x * PI) + 40 * Math.sin(x / 3 * PI)) * 2 / 3;
+    r += (150 * Math.sin(x / 12 * PI) + 300 * Math.sin(x / 30 * PI)) * 2 / 3;
+    return r;
+  }
+  function wgs84ToGcj02(lng, lat) {
+    if (outOfChina(lng, lat)) return [lng, lat];
+    var dLat = tLat(lng - 105, lat - 35);
+    var dLng = tLng(lng - 105, lat - 35);
+    var radLat = lat / 180 * PI;
+    var magic = Math.sin(radLat);
+    magic = 1 - EE * magic * magic;
+    var sqrtMagic = Math.sqrt(magic);
+    dLat = (dLat * 180) / ((A * (1 - EE)) / (magic * sqrtMagic) * PI);
+    dLng = (dLng * 180) / (A / sqrtMagic * Math.cos(radLat) * PI);
+    return [lng + dLng, lat + dLat];
+  }
+
+  /* ---------- 距离与相对方位 ---------- */
+  function distance(lat1, lng1, lat2, lng2) {
+    var R = 6371000;
+    var rad = PI / 180;
+    var dLat = (lat2 - lat1) * rad;
+    var dLng = (lng2 - lng1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) *
+      Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  function offsetPx(lat, lng, zone) {
+    var dNorth = (lat - zone.lat) * 111320;
+    var dEast = (lng - zone.lng) * 111320 * Math.cos(zone.lat * PI / 180);
+    var len = Math.hypot(dNorth, dEast);
+    if (len < 1e-6) return { x: 0, y: 0 };
+    var ratio = Math.min(len / zone.radius, 1) * 20;
+    return { x: (dEast / len) * ratio, y: (-dNorth / len) * ratio };
+  }
+  function fmtDist(m) {
+    if (!isFinite(m)) return "—";
+    return m >= 1000 ? (m / 1000).toFixed(2) + " km" : Math.round(m) + " m";
+  }
+
+  /* ---------- 渲染卡片 ---------- */
+  function buildCards() {
+    el.zones.innerHTML = ZONES.map(function (z) {
+      return '<article class="card" id="card-' + z.id + '">' +
+        '<div class="card-top">' +
+          '<div class="scope"><div class="blip"></div></div>' +
+          '<div class="card-info">' +
+            '<h2>' + z.name + '</h2>' +
+            '<p class="alias">' + z.alias + '</p>' +
+            '<p class="addr">' + z.address + '</p>' +
+          '</div>' +
+          '<span class="badge">待定位</span>' +
+        '</div>' +
+        '<div class="metric">' +
+          '<div><span class="k">距中心</span><span class="v" data-dist>—</span></div>' +
+          '<div><span class="k">判定半径</span><span class="v">' + z.radius + ' m</span></div>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+  }
+
+  function setState(state) {
+    el.sweep.classList.toggle("idle", state !== "loading");
+    el.refresh.disabled = state === "loading";
+    el.hero.classList.remove("is-inside");
+    el.status.className = "status";
+  }
+
+  var lastPos = null;
+
+  function render(lat, lng, accuracy, sourceLabel) {
+    var insideCount = 0;
+
+    ZONES.forEach(function (z) {
+      var card = document.getElementById("card-" + z.id);
+      var d = distance(lat, lng, z.lat, z.lng);
+      var inside = d <= z.radius;
+      if (inside) insideCount++;
+
+      card.classList.toggle("inside", inside);
+      card.querySelector("[data-dist]").textContent = fmtDist(d);
+      card.querySelector(".badge").textContent = inside ? "范围内" : "范围外";
+
+      var blip = card.querySelector(".blip");
+      var p = offsetPx(lat, lng, z);
+      blip.style.left = "calc(50% + " + p.x.toFixed(1) + "px)";
+      blip.style.top = "calc(50% + " + p.y.toFixed(1) + "px)";
+      blip.classList.add("show");
+    });
+
+    el.hero.classList.toggle("is-inside", insideCount > 0);
+    if (insideCount > 0) {
+      el.status.textContent = "你已在展馆范围内";
+      el.status.className = "status ok";
+      el.hint.textContent = "欢迎抵达：中国国际美博会（CIBE）· 琶洲";
+    } else {
+      el.status.textContent = "未在展馆范围内";
+      el.status.className = "status no";
+      el.hint.textContent = "当前不在中国国际美博会（CIBE）1.2 km 判定范围内，抵达场馆后点击重新定位。";
+    }
+
+    el.coord.textContent = lng.toFixed(5) + ", " + lat.toFixed(5);
+    el.acc.textContent = "±" + Math.round(accuracy) + " m";
+    el.src.textContent = sourceLabel;
+  }
+
+  function renderError(msg) {
+    ZONES.forEach(function (z) {
+      var card = document.getElementById("card-" + z.id);
+      card.classList.remove("inside");
+      card.querySelector(".badge").textContent = "定位不可用";
+      card.querySelector("[data-dist]").textContent = "—";
+      card.querySelector(".blip").classList.remove("show");
+    });
+    el.status.textContent = "定位不可用";
+    el.status.className = "status err";
+    el.hint.textContent = msg;
+    el.coord.textContent = "—";
+    el.acc.textContent = "—";
+    el.src.textContent = "—";
+    el.addr.textContent = "—";
+  }
+
+  /* ---------- 逆地理编码：显示当前位置 ---------- */
+  function reverseGeo(lat, lng) {
+    el.addr.textContent = "解析中…";
+    try {
+      var url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
+        encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lng) +
+        "&accept-language=zh-CN&zoom=18";
+      fetch(url, { headers: { "Accept": "application/json" } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d) { el.addr.textContent = "—"; return; }
+          var a = d.address || {};
+          var parts = [a.road || a.pedestrian || a.footway, a.neighbourhood || a.suburb,
+            a.district || a.city_district, a.city || a.town || a.county];
+          parts = parts.filter(Boolean);
+          el.addr.textContent = parts.length ? parts.join(" · ") : (d.name || d.display_name || "—");
+        })
+        .catch(function () { el.addr.textContent = "—"; });
+    } catch (e) { el.addr.textContent = "—"; }
+  }
+
+  /* ---------- 定位 ---------- */
+  function locate() {
+    setState("loading");
+    el.status.textContent = "正在获取定位…";
+    el.status.className = "status";
+    el.hint.textContent = "请在弹窗中允许访问位置信息";
+    el.addr.textContent = "解析中…";
+
+    if (!navigator.geolocation) {
+      setState("error");
+      renderError("当前浏览器不支持定位，请更换浏览器或手动测试。");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var wlat = pos.coords.latitude, wlng = pos.coords.longitude;
+      var c = wgs84ToGcj02(wlng, wlat);
+      lastPos = c;
+      render(c[1], c[0], pos.coords.accuracy || 0, "设备定位");
+      reverseGeo(wlat, wlng);
+    }, function (err) {
+      setState("error");
+      var msg = err.code === 1
+        ? "位置权限被拒绝，请在浏览器设置中允许后重试。"
+        : err.code === 3
+          ? "定位超时，请检查网络或走到开阔处重试。"
+          : "暂时无法获取位置，请稍后重试。";
+      renderError(msg);
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+  }
+
+  el.refresh.addEventListener("click", locate);
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-test]"), function (btn) {
+    btn.addEventListener("click", function () {
+      var p = SIM[btn.getAttribute("data-test")];
+      if (!p) return;
+      setState("done");
+      render(p.lat, p.lng, p.acc, "模拟位置");
+      reverseGeo(p.lat, p.lng);
+    });
+  });
+
+  buildCards();
+  locate();
+})();
+</script>
+</body>
+</html>

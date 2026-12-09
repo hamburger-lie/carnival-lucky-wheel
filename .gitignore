@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+api/materials/
+database/*.sqlite
+database/*.sqlite-*
+database/*.sqlite-journal
+**/__pycache__/
+*.pyc
+.vercel
+.turbo
+coverage/
+.agent-tools/

@@ -1,0 +1,7 @@
+.screenshots/
+.trae-html-share-packages/
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*

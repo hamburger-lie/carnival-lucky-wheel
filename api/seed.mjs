@@ -1,0 +1,11 @@
+import mysql from 'mysql2/promise';
+const db=await mysql.createConnection({host:'127.0.0.1',port:3307,user:'carnival',password:'carnival_dev',database:'carnival'});
+await db.query("INSERT IGNORE INTO users(phone,name,role) VALUES ('13800000001','演示管理员','admin'),('13800000002','林女士','buyer'),('13800000003','演示展商','merchant')");
+const [u]=await db.query("SELECT id,phone FROM users WHERE phone IN ('13800000002','13800000003')");
+const buyer=u.find(x=>x.phone==='13800000002').id, merchant=u.find(x=>x.phone==='13800000003').id;
+await db.query("INSERT IGNORE INTO applications(user_id,sector,credential_number,status) VALUES (?,'专业美容院线','DEMO-2026','pending')",[buyer]);
+const [booths]=await db.query("SELECT id FROM booths WHERE name='花漾美业 · A08'");
+if(!booths.length) await db.query("INSERT INTO booths(name,area,quota,owner_id) VALUES ('花漾美业 · A08',18,8,?)",[merchant]);
+const [ps]=await db.query("SELECT id FROM prizes");
+if(!ps.length) await db.query("INSERT INTO prizes(pool,name,total,remaining,weight) VALUES ('qualification','华为平板',5,5,100),('transaction','创业扶持大奖包',1,1,100)");
+console.log({buyer,merchant});await db.end();

@@ -1,0 +1,24 @@
+* { box-sizing: border-box }
+body { margin:0; font:15px/1.6 "Microsoft YaHei",sans-serif; color:#253732; background:#f4f6f3 }
+button,input,select { font:inherit; border:1px solid #cbd5cf; border-radius:7px; padding:7px 12px; background:white; color:inherit }
+button { cursor:pointer } button:hover { border-color:#537b66 } button:disabled { opacity:.5 }
+h1,h3,h4 { margin:0 0 12px; line-height:1.35 } h1 { font-size:30px }
+.workspace { display:grid; grid-template-columns:210px minmax(0,1fr); min-height:100vh }
+aside { background:#183c32; color:white; padding:28px 18px; position:sticky; top:0; height:100dvh; overflow:auto }
+aside strong { font-size:19px } aside small,.record small { display:block; opacity:.78 }
+nav { margin:22px 0 } nav button { display:block; width:100%; background:none; color:#e0ede7; border:0; text-align:left; padding:7px 14px }
+nav button:hover,nav [aria-current=page] { background:#315649; color:white }
+main { padding:clamp(18px,4vw,56px); min-width:0 } header,.record,.actions { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+header { margin-bottom:24px } header h1 { margin:0 }
+.panel,.stats>div { background:white; border:1px solid #dae2db; border-radius:14px; padding:24px; margin-bottom:18px }
+.stats,.conversion-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:12px }
+.stats strong,.conversion-grid strong { display:block; font-size:28px } .stats small,.stats p,.panel p { font-size:14px; color:#53665c }
+.conversion-grid article,.notice,.timing { background:#edf3ed; padding:14px; border-radius:8px }
+.form label { display:block; margin:14px 0 } .form input:not([type=checkbox]),.form select { display:block; width:min(100%,410px); margin-top:6px }
+.primary { background:#20604b; color:white; border-color:#20604b } .record { border-bottom:1px solid #e1e8e3; padding:14px 0; overflow-wrap:anywhere }
+.tag { font-size:12px; padding:3px 7px; background:#e9f1e9; border-radius:4px }
+.login { min-height:100dvh; display:grid; place-items:center } .login form { width:min(100%,390px); padding:32px } .login h1 { margin-top:10px }
+.veil { position:fixed; inset:0; background:#192a24aa; display:grid; place-items:center; z-index:3 } .lottery { background:white; padding:18px } .lottery img { display:block }
+@media(max-width:760px){ .workspace { display:block } aside { position:static; height:auto; padding:15px } nav { display:flex; overflow:auto; margin:10px 0 } nav button { white-space:nowrap; width:auto } .panel { padding:16px } }
+.desk-shortcuts { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 }
+.desk-shortcuts [aria-pressed=true] { background:#20604b; border-color:#20604b; color:white }

@@ -1,0 +1,90 @@
+@media (prefers-reduced-motion: no-preference) {
+  .carnival-page-enter-active,
+  .carnival-page-leave-active {
+    transition:
+      opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .carnival-page-enter-from,
+  .carnival-page-leave-to {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  @keyframes carnival-rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .carnival-rise {
+    animation: carnival-rise 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .carnival-rise.delay-1 {
+    animation-delay: 0.05s;
+  }
+  .carnival-rise.delay-2 {
+    animation-delay: 0.1s;
+  }
+  .carnival-rise.delay-3 {
+    animation-delay: 0.15s;
+  }
+  .carnival-rise.delay-4 {
+    animation-delay: 0.2s;
+  }
+  .carnival-rise.delay-5 {
+    animation-delay: 0.25s;
+  }
+
+  .carnival-workspace :deep(.el-button:not(.is-link)) {
+    transition:
+      transform 0.18s ease,
+      box-shadow 0.18s ease,
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      color 0.18s ease;
+  }
+
+  .carnival-workspace :deep(.el-button:not(.is-disabled):not(.is-link):active) {
+    transform: translateY(1px);
+  }
+
+  .carnival-workspace .panel,
+  .carnival-workspace .hero,
+  .carnival-workspace .card,
+  .carnival-workspace .overview,
+  .carnival-workspace .list-card {
+    animation: carnival-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .carnival-workspace .dash-card {
+    animation: carnival-rise 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .carnival-workspace .dash-card:nth-child(1) {
+    animation-delay: 0.06s;
+  }
+  .carnival-workspace .dash-card:nth-child(2) {
+    animation-delay: 0.1s;
+  }
+  .carnival-workspace .dash-card:nth-child(3) {
+    animation-delay: 0.14s;
+  }
+  .carnival-workspace .dash-card:nth-child(4) {
+    animation-delay: 0.18s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carnival-page-enter-active,
+  .carnival-page-leave-active {
+    transition: none;
+  }
+}

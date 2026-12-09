@@ -1,0 +1,37 @@
+{
+  "description": "OCR 凭证样张：可继续往本目录添加实拍图并在 cases 中登记",
+  "cases": [
+    {
+      "id": "pass-huayang-500",
+      "file": "pass-huayang-500.png",
+      "boothName": "花漾美业 · A08",
+      "amount": 500,
+      "expectMatch": true,
+      "note": "合成样张，中文冒号实付"
+    },
+    {
+      "id": "pass-huayang-500-ascii-colon",
+      "file": "pass-huayang-500-ascii-colon.png",
+      "boothName": "花漾美业 · A08",
+      "amount": 500,
+      "expectMatch": true,
+      "note": "合成样张，英文冒号实付"
+    },
+    {
+      "id": "fail-huayang-wrong-amount",
+      "file": "fail-huayang-wrong-amount.png",
+      "boothName": "花漾美业 · A08",
+      "amount": 500,
+      "expectMatch": false,
+      "note": "图上金额为 888，表单 500 应不通过"
+    },
+    {
+      "id": "fail-wrong-company",
+      "file": "fail-wrong-company.png",
+      "boothName": "花漾美业 · A08",
+      "amount": 500,
+      "expectMatch": false,
+      "note": "展商名与展位不一致"
+    }
+  ]
+}

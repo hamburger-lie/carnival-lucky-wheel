@@ -1,0 +1,1108 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "万有引力嘉年华 H5 客户端接口",
+    "version": "0.1.0",
+    "description": "供前后台评审的接口契约。Server URL 与鉴权接法待联调。后台统一签发与去重邀约码，核验通过后根据业务上限发放奖励。后台独立管理界面、外部 OCR 调用及审核人员操作不属于 H5 接口。"
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "拟议前缀，联调时配置真实服务地址"
+    }
+  ],
+  "tags": [
+    {
+      "name": "身份"
+    },
+    {
+      "name": "客户端状态"
+    },
+    {
+      "name": "专业买家报名"
+    },
+    {
+      "name": "成交核验"
+    },
+    {
+      "name": "抽奖"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/session": {
+      "post": {
+        "tags": [
+          "身份"
+        ],
+        "operationId": "exchangeH5Session",
+        "summary": "小程序凭据换取 H5 会话",
+        "description": "拟议接入方式。凭据由小程序签发，服务端校验并兑换会话；上线前与现有小程序鉴权约定对齐。",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误，例如 INVALID_INVITE_CODE、SELF_INVITE 或 AMOUNT_TOO_LOW",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "凭据缺失、过期或无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "暂时无法处理，可沿用同一 requestId 查询或重试",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/state": {
+      "get": {
+        "tags": [
+          "客户端状态"
+        ],
+        "operationId": "getState",
+        "summary": "获取当前用户页面状态",
+        "description": "对应 LuckyWheelHost.getState。页面初始化、审核状态刷新、抽奖或成交后刷新均可调用。包含双池、专属展商码、邀约记录、成交记录和中奖记录。只返回当前用户数据。",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误，例如 INVALID_INVITE_CODE、SELF_INVITE 或 AMOUNT_TOO_LOW",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "凭据缺失、过期或无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "暂时无法处理，可沿用同一 requestId 查询或重试",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/application": {
+      "post": {
+        "tags": [
+          "专业买家报名"
+        ],
+        "operationId": "submitApplication",
+        "summary": "提交或补交专业买家报名",
+        "description": "对应 LuckyWheelHost.submitApplication。inviteCode 选填，首次有效归因时校验归属和自邀，重复补交不得替换已绑定的有效邀约人或重复奖励。提交后进入待人工审核；发券触点以最终业务规则为准。",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误，例如 INVALID_INVITE_CODE、SELF_INVITE 或 AMOUNT_TOO_LOW",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "凭据缺失、过期或无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或幂等冲突，例如 DEAL_ALREADY_SUBMITTED、IDEMPOTENCY_CONFLICT、NO_CHANCES、ALREADY_WON 或 DAILY_QUOTA_USED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求频率过高",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "暂时无法处理，可沿用同一 requestId 查询或重试",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vendors/{vendorCode}": {
+      "get": {
+        "tags": [
+          "成交核验"
+        ],
+        "operationId": "getVendor",
+        "summary": "校验成交展商码",
+        "description": "对应 LuckyWheelHost.getVendor。返回用于核对的展商名称与抽奖码。成交展商码与报名邀约码是不同的字段。",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vendor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误，例如 INVALID_INVITE_CODE、SELF_INVITE 或 AMOUNT_TOO_LOW",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "凭据缺失、过期或无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "展商或当前用户拥有的记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "暂时无法处理，可沿用同一 requestId 查询或重试",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "vendorCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "展商成交码"
+            }
+          }
+        ]
+      }
+    },
+    "/me/deal-claims": {
+      "post": {
+        "tags": [
+          "成交核验"
+        ],
+        "operationId": "verifyDeal",
+        "summary": "提交成交图片并发起 AI 核验",
+        "description": "对应 LuckyWheelHost.verifyDeal。服务端向火山引擎发起 OCR 与核对，返回 pending、approved 或 rejected。≥500 元，按同买家和同展商去重，待核验和已通过的记录不可并行重复提交。通过后原子发放成交池机会；驳回允许更换凭证再次提交并使用新 requestId。",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealClaim"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误，例如 INVALID_INVITE_CODE、SELF_INVITE 或 AMOUNT_TOO_LOW",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "凭据缺失、过期或无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "条件不满足，例如 NOT_APPROVED、OUTSIDE_VENUE 或 ACTIVITY_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "展商或当前用户拥有的记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或幂等冲突，例如 DEAL_ALREADY_SUBMITTED、IDEMPOTENCY_CONFLICT、NO_CHANCES、ALREADY_WON 或 DAILY_QUOTA_USED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求频率过高",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "暂时无法处理，可沿用同一 requestId 查询或重试",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DealRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/deal-claims/{claimId}": {
+      "get": {
+        "tags": [
+          "成交核验"
+        ],
+        "operationId": "getDealClaim",
+        "summary": "查询单笔成交核验进度",
+        "description": "可通过 getState 统一刷新，或联调时使用本接口轮询单笔异步核验结果。",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealClaim"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误，例如 INVALID_INVITE_CODE、SELF_INVITE 或 AMOUNT_TOO_LOW",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "凭据缺失、过期或无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "展商或当前用户拥有的记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "暂时无法处理，可沿用同一 requestId 查询或重试",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "claimId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "当前用户的记录 ID"
+            }
+          }
+        ]
+      }
+    },
+    "/me/draws": {
+      "post": {
+        "tags": [
+          "抽奖"
+        ],
+        "operationId": "draw",
+        "summary": "指定奖池抽奖",
+        "description": "对应 LuckyWheelHost.draw。后台校验场馆定位、时间窗、用户资格、券余额、库存和限中规则，使用服务端中国时区计算每日名额。扣券、扣库存、写记录与幂等回放应由后台统一处理。status=won 必须返回 win，未中奖返回 not_won 且无 win。当前 H5 桥接需把新结果结构接到动画及未中奖状态。",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误，例如 INVALID_INVITE_CODE、SELF_INVITE 或 AMOUNT_TOO_LOW",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "凭据缺失、过期或无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "条件不满足，例如 NOT_APPROVED、OUTSIDE_VENUE 或 ACTIVITY_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或幂等冲突，例如 DEAL_ALREADY_SUBMITTED、IDEMPOTENCY_CONFLICT、NO_CHANCES、ALREADY_WON 或 DAILY_QUOTA_USED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求频率过高",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "暂时无法处理，可沿用同一 requestId 查询或重试",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawRequest"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "SessionRequest": {
+        "type": "object",
+        "required": [
+          "launchTicket"
+        ],
+        "properties": {
+          "launchTicket": {
+            "type": "string",
+            "description": "小程序通过既有登录态签发的短效单次 H5 凭据。若已有同用途桥接协议，复用该协议。"
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "accessToken",
+          "expiresIn"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "H5 访问令牌"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "description": "令牌有效秒数",
+            "minimum": 1
+          }
+        }
+      },
+      "Application": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "报名状态",
+            "enum": [
+              "new",
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "姓名"
+          },
+          "company": {
+            "type": "string",
+            "description": "企业或门店"
+          },
+          "kind": {
+            "type": "string",
+            "description": "凭证类型"
+          },
+          "reason": {
+            "type": "string",
+            "description": "驳回说明"
+          }
+        }
+      },
+      "ApplyRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "company",
+          "kind",
+          "file"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "姓名",
+            "maxLength": 30
+          },
+          "company": {
+            "type": "string",
+            "description": "企业或门店",
+            "maxLength": 80
+          },
+          "kind": {
+            "type": "string",
+            "description": "凭证类型",
+            "enum": [
+              "营业执照",
+              "个人工作证",
+              "职业技能证书"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "description": "凭证原图，使用 multipart 二进制上传。支持的图片格式和大小上限需联调确认。",
+            "format": "binary"
+          },
+          "inviteCode": {
+            "type": "string",
+            "description": "由后台生成，每用户固定一个，大小写归一化，至少含一个大写字母和一个数字",
+            "pattern": "^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$",
+            "example": "B7Q4MK"
+          }
+        }
+      },
+      "Prize": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "stock"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "不透明的业务记录 ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "奖品名称"
+          },
+          "tier": {
+            "type": "string",
+            "description": "奖级"
+          },
+          "image": {
+            "type": "string",
+            "description": "奖品图片地址"
+          },
+          "stock": {
+            "type": "integer",
+            "description": "剩余可抽库存；0 从盘面隐藏，-1 表示不限量。",
+            "minimum": -1
+          },
+          "description": {
+            "type": "string",
+            "description": "奖品说明"
+          }
+        }
+      },
+      "Pool": {
+        "type": "object",
+        "required": [
+          "chances",
+          "prizes"
+        ],
+        "properties": {
+          "chances": {
+            "type": "integer",
+            "description": "当前用户在此奖池的可用次数",
+            "minimum": 0
+          },
+          "prizes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Prize"
+            },
+            "description": "按后台发布顺序返回。H5 对剩余库存不为 0 的奖品等分盘面。"
+          }
+        }
+      },
+      "Invite": {
+        "type": "object",
+        "required": [
+          "displayName",
+          "status",
+          "rewarded"
+        ],
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "description": "经脱敏的被邀约人显示名称"
+          },
+          "status": {
+            "type": "string",
+            "description": "待处理、通过、驳回",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "rewarded": {
+            "type": "boolean",
+            "description": "邀请方奖励是否已发放"
+          }
+        }
+      },
+      "Vendor": {
+        "type": "object",
+        "required": [
+          "company",
+          "drawCode",
+          "vendorCode"
+        ],
+        "properties": {
+          "company": {
+            "type": "string",
+            "description": "展商企业名"
+          },
+          "drawCode": {
+            "type": "string",
+            "description": "当前页面展示的抽奖码"
+          },
+          "vendorCode": {
+            "type": "string",
+            "description": "展商的成交码",
+            "example": "CIBE01"
+          }
+        }
+      },
+      "DealRequest": {
+        "type": "object",
+        "required": [
+          "vendorCode",
+          "amount",
+          "file",
+          "requestId"
+        ],
+        "properties": {
+          "vendorCode": {
+            "type": "string",
+            "description": "成交展商码。与报名字段 inviteCode 属于不同业务场景",
+            "example": "CIBE01"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 500,
+            "multipleOf": 0.01,
+            "description": "单笔成交额（元），后端按分精确计算",
+            "example": 500
+          },
+          "file": {
+            "type": "string",
+            "description": "凭证原图，使用 multipart 二进制上传。支持的图片格式和大小上限需联调确认。",
+            "format": "binary"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "同一业务操作重试沿用同一 ID，不同请求内容使用新 ID",
+            "format": "uuid"
+          }
+        }
+      },
+      "DealClaim": {
+        "type": "object",
+        "required": [
+          "id",
+          "vendorCode",
+          "company",
+          "amount",
+          "status",
+          "at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "不透明的业务记录 ID"
+          },
+          "vendorCode": {
+            "type": "string",
+            "description": "成交展商码"
+          },
+          "company": {
+            "type": "string",
+            "description": "展商企业名"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 500,
+            "multipleOf": 0.01,
+            "description": "单笔成交额（元），后端按分精确计算",
+            "example": 500
+          },
+          "status": {
+            "type": "string",
+            "description": "待处理、通过、驳回",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "核验驳回原因"
+          },
+          "at": {
+            "type": "integer",
+            "description": "Unix 时间戳，毫秒",
+            "minimum": 0,
+            "format": "int64"
+          }
+        }
+      },
+      "Win": {
+        "type": "object",
+        "required": [
+          "id",
+          "recordId",
+          "pool",
+          "name",
+          "tier",
+          "image",
+          "at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "与 Prize.id 一致，用于转盘定位"
+          },
+          "recordId": {
+            "type": "string",
+            "description": "不透明的业务记录 ID"
+          },
+          "pool": {
+            "type": "string",
+            "description": "pro 为专业买家池，deal 为成交专属池",
+            "enum": [
+              "pro",
+              "deal"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "奖品名称"
+          },
+          "tier": {
+            "type": "string",
+            "description": "奖级"
+          },
+          "image": {
+            "type": "string",
+            "description": "奖品图片地址"
+          },
+          "at": {
+            "type": "integer",
+            "description": "Unix 时间戳，毫秒",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "vendor": {
+            "type": "string",
+            "description": "成交奖对应展商"
+          }
+        }
+      },
+      "DrawRequest": {
+        "type": "object",
+        "required": [
+          "pool",
+          "requestId",
+          "position"
+        ],
+        "properties": {
+          "pool": {
+            "type": "string",
+            "description": "pro 为专业买家池，deal 为成交专属池",
+            "enum": [
+              "pro",
+              "deal"
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "description": "同一业务操作重试沿用同一 ID，不同请求内容使用新 ID",
+            "format": "uuid"
+          },
+          "position": {
+            "type": "object",
+            "required": [
+              "lat",
+              "lng",
+              "accuracy"
+            ],
+            "properties": {
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90,
+                "description": "浏览器 WGS84 纬度"
+              },
+              "lng": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180,
+                "description": "浏览器 WGS84 经度"
+              },
+              "accuracy": {
+                "type": "number",
+                "minimum": 0,
+                "description": "浏览器定位精度，单位米"
+              }
+            }
+          }
+        }
+      },
+      "DrawResult": {
+        "type": "object",
+        "required": [
+          "status",
+          "pool",
+          "chances"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "开奖结果",
+            "enum": [
+              "won",
+              "not_won"
+            ]
+          },
+          "pool": {
+            "type": "string",
+            "description": "pro 为专业买家池，deal 为成交专属池",
+            "enum": [
+              "pro",
+              "deal"
+            ]
+          },
+          "chances": {
+            "type": "integer",
+            "description": "开奖后本池次数",
+            "minimum": 0
+          },
+          "win": {
+            "$ref": "#/components/schemas/Win"
+          },
+          "message": {
+            "type": "string",
+            "description": "未中奖提示"
+          }
+        }
+      },
+      "State": {
+        "type": "object",
+        "required": [
+          "id",
+          "application",
+          "pools",
+          "inviteCode",
+          "inviteCap",
+          "invites",
+          "claims",
+          "wins"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "当前用户的稳定标识。身份由凭据解析"
+          },
+          "application": {
+            "$ref": "#/components/schemas/Application"
+          },
+          "pools": {
+            "type": "object",
+            "required": [
+              "pro",
+              "deal"
+            ],
+            "properties": {
+              "pro": {
+                "$ref": "#/components/schemas/Pool"
+              },
+              "deal": {
+                "$ref": "#/components/schemas/Pool"
+              }
+            }
+          },
+          "inviteCode": {
+            "type": "string",
+            "description": "个人专属邀约码。未发放时返回 null。",
+            "pattern": "^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$",
+            "example": "B7Q4MK",
+            "nullable": true
+          },
+          "inviteCap": {
+            "type": "integer",
+            "description": "个人邀约奖励上限",
+            "minimum": 0
+          },
+          "invites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Invite"
+            }
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DealClaim"
+            }
+          },
+          "wins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Win"
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "稳定业务错误码"
+          },
+          "message": {
+            "type": "string",
+            "description": "面向用户的文案"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "用于联调查找服务端日志"
+          }
+        }
+      }
+    }
+  }
+}

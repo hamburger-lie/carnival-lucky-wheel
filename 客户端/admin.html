@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>广州美博会 · 幸运大转盘</title>
+<meta name="description" content="中国国际美博会现场抽奖 H5：展商登录领次数，买家通过邀请链接登记参与，需在广交会展馆范围内抽奖。">
+<style>
+  :root{
+    --bg:#ffffff;
+    --bg-2:#fff4f5;
+    --panel:#ffffff;
+    --panel-2:rgba(200,16,46,.04);
+    --line:rgba(200,16,46,.16);
+    --accent:#c8102e;
+    --accent-2:#a30c24;
+    --accent-soft:#fde8ec;
+    --text:#251b1d;
+    --muted:#8a767a;
+    --red:#c8102e;
+    --green:#1f9d67;
+    --danger:#d64545;
+    --r-card:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh;color:var(--text);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(120% 70% at 50% -10%,#ffe9ec 0%,#fff7f8 46%,#ffffff 100%),
+      #ffffff;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(circle at 12% 18%,rgba(200,16,46,.07),transparent 22%),
+      radial-gradient(circle at 86% 12%,rgba(200,16,46,.06),transparent 20%),
+      radial-gradient(circle at 78% 62%,rgba(200,16,46,.045),transparent 26%),
+      radial-gradient(circle at 18% 78%,rgba(200,16,46,.045),transparent 24%);
+  }
+  button,input,select,textarea{font-family:inherit}
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar,.admin-top{
+    position:relative;z-index:2;display:flex;align-items:center;gap:10px;
+    padding:14px 16px;max-width:620px;margin:0 auto;
+  }
+  .circ{
+    width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    border:1px solid rgba(200,16,46,.22);background:#fff;color:var(--accent);
+    font-size:15px;cursor:pointer;box-shadow:0 4px 12px -8px rgba(163,12,36,.55);
+  }
+  .brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--text);flex:1;min-width:0}
+  .pip{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(200,16,46,.65)}
+  .top-right{display:flex;align-items:center;gap:8px}
+  .chip{
+    font-size:12px;color:#fff;font-weight:700;padding:6px 12px;border-radius:999px;
+    background:linear-gradient(160deg,#dc1f3d,#b30d26);
+    box-shadow:0 6px 16px -8px rgba(163,12,36,.8);
+  }
+  .chip b{font-size:14px}
+  .link{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:6px 11px;border-radius:999px;background:#fff}
+  .link:hover{color:var(--accent);border-color:rgba(200,16,46,.45)}
+
+  /* ---------- 主舞台 ---------- */
+  .stage{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:0 16px 60px;text-align:center}
+  .hero{margin-top:2px}
+  .hero-sub{
+    margin:0;font-size:14px;letter-spacing:.14em;color:var(--accent);
+    font-family:"Songti SC","STSong","Noto Serif SC",serif;
+  }
+  .hero-title{
+    margin:2px 0 0;font-size:clamp(36px,11vw,52px);line-height:1.08;letter-spacing:.02em;
+    font-family:"Songti SC","STSong","Noto Serif SC",serif;font-weight:900;
+    background:linear-gradient(180deg,#e4294a 8%,#c8102e 42%,#930a20 72%,#d81c3c 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 14px rgba(200,16,46,.16));
+  }
+  .ribbon{
+    position:relative;display:inline-block;margin:12px auto 0;padding:7px 30px;
+    font-size:13px;letter-spacing:.14em;color:var(--accent-2);
+    background:linear-gradient(90deg,rgba(253,232,236,0),rgba(253,232,236,.95) 18%,rgba(253,232,236,.95) 82%,rgba(253,232,236,0));
+    border-top:1px solid rgba(200,16,46,.22);border-bottom:1px solid rgba(200,16,46,.22);
+  }
+  .ribbon::before,.ribbon::after{
+    content:"";position:absolute;top:50%;width:18px;height:18px;transform:translateY(-50%) rotate(45deg);
+    border:1px solid rgba(200,16,46,.35);background:#fff;
+  }
+  .ribbon::before{left:-8px}
+  .ribbon::after{right:-8px}
+
+  .features{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 0}
+  .f-item{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .f-item svg{width:24px;height:24px}
+  .f-item b{font-size:11.5px;font-weight:600;color:var(--text);line-height:1.3}
+  .f-item span{font-size:10px;color:var(--muted);line-height:1.3}
+
+  /* ---------- 定位 ---------- */
+  .loc{
+    display:flex;align-items:center;gap:8px;margin:14px 0 0;padding:9px 12px;
+    border-radius:999px;border:1px solid var(--line);background:#fff;
+    box-shadow:0 8px 20px -18px rgba(163,12,36,.5);
+    font-size:12px;text-align:left;
+  }
+  .loc .dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--muted)}
+  .loc .loc-t{flex:1;min-width:0}
+  .loc .loc-addr{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.4;word-break:break-all}
+  .loc.ok{border-color:rgba(31,157,103,.4);background:#f1faf6}
+  .loc.ok .dot{background:var(--green);box-shadow:0 0 8px rgba(31,157,103,.6)}
+  .loc.warn{border-color:rgba(214,154,40,.45);background:#fff9ec}
+  .loc.warn .dot{background:#d69a28}
+  .loc.err{border-color:rgba(214,69,69,.45);background:#fdf0f0}
+  .loc.err .dot{background:var(--danger)}
+  .mini{
+    appearance:none;border:1px solid var(--line);background:var(--accent-soft);color:var(--accent-2);
+    font-size:11px;padding:4px 9px;border-radius:999px;cursor:pointer;flex:0 0 auto;
+  }
+
+  /* ---------- 转盘 ---------- */
+  .wheel-outer{position:relative;width:min(90vw,352px);margin:20px auto 0;aspect-ratio:1}
+  .crown{position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:56px;height:38px;z-index:4;
+    filter:drop-shadow(0 3px 6px rgba(163,12,36,.3))}
+  .wheel-frame{
+    position:absolute;inset:0;border-radius:50%;padding:10px;
+    background:conic-gradient(from 210deg,#c8102e,#ffd9df,#a30c24,#c8102e,#ffd9df,#8f0a1e,#c8102e);
+    box-shadow:0 22px 44px -20px rgba(163,12,36,.55),inset 0 0 0 2px rgba(255,255,255,.6),inset 0 0 26px rgba(163,12,36,.18);
+  }
+  .wheel-wrap{
+    position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;
+    background:#fff;box-shadow:inset 0 0 0 3px rgba(200,16,46,.12),inset 0 0 30px rgba(200,16,46,.06);
+  }
+  .rotor{position:absolute;inset:0;transition:transform 4.4s cubic-bezier(.16,.82,.2,1);will-change:transform}
+  .rotor svg{display:block;width:100%;height:100%}
+  .slot{
+    position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;
+    border-radius:10px;overflow:hidden;background:#fff;
+    box-shadow:0 3px 8px rgba(163,12,36,.2),inset 0 0 0 1px rgba(200,16,46,.16);
+  }
+  .slot img{width:100%;height:100%;object-fit:cover;display:block}
+  .slot.ph{display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--accent);font-weight:800}
+  .pointer{
+    position:absolute;left:50%;top:4px;transform:translateX(-50%);z-index:3;
+    width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;
+    border-top:16px solid var(--accent);filter:drop-shadow(0 2px 4px rgba(163,12,36,.4));
+  }
+  .hub{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
+    width:92px;height:92px;border-radius:50%;cursor:pointer;
+    border:3px solid #fff;
+    background:radial-gradient(circle at 36% 28%,#e8455f,#c8102e 58%,#8f0a1e);
+    color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    box-shadow:0 10px 26px -10px rgba(163,12,36,.75),inset 0 0 18px rgba(255,255,255,.22);
+    transition:filter .18s ease,transform .15s ease;
+  }
+  .hub:hover{filter:brightness(1.08)}
+  .hub:active{transform:translate(-50%,-50%) scale(.96)}
+  .hub span{font-size:19px;font-weight:900;letter-spacing:.06em;
+    font-family:"Songti SC","STSong",serif;color:#fff;text-shadow:0 2px 6px rgba(143,10,30,.5)}
+  .hub small{font-size:10px;letter-spacing:.2em;color:#ffe3e8;margin-top:1px}
+  .hub.off{border-color:rgba(200,16,46,.18);background:radial-gradient(circle at 36% 28%,#cbb9bd,#a99297 60%,#8d777c)}
+  .hub.off span{color:#fff6f7}
+
+  .chance-bar{
+    display:flex;align-items:center;justify-content:center;gap:6px;margin:14px auto 0;padding:8px 16px;
+    width:min(84vw,330px);border-radius:999px;
+    background:#fff;border:1px solid var(--line);font-size:12.5px;color:var(--muted);
+    box-shadow:0 8px 20px -18px rgba(163,12,36,.5);
+  }
+  .chance-bar b{color:var(--accent);font-size:15px;font-weight:800}
+  .pool-tag{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;padding:2px 8px;border-radius:999px;
+    background:linear-gradient(160deg,#dc1f3d,#b30d26)}
+
+  /* ---------- 双栏 ---------- */
+  .duo{display:grid;grid-template-columns:0.92fr 1.08fr;gap:10px;margin-top:16px;text-align:left}
+  @media (max-width:400px){.duo{grid-template-columns:1fr}}
+  .box{
+    position:relative;border-radius:14px;border:1px solid var(--line);
+    background:linear-gradient(165deg,#ffffff,#fff8f9);
+    box-shadow:0 10px 24px -18px rgba(163,12,36,.4),inset 0 1px 0 #fff;
+    padding:12px 10px 10px;
+  }
+  .box > .bt{
+    display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;
+    font-size:12px;font-weight:700;color:var(--text);letter-spacing:.05em;
+  }
+  .box > .bt em{font-style:normal;font-size:10px;color:var(--muted);border:1px solid rgba(200,16,46,.18);border-radius:999px;padding:2px 7px;background:var(--accent-soft)}
+  .marquee{height:132px;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent)}
+  .marquee-track{animation:scrollUp 18s linear infinite}
+  .marquee-track:hover{animation-play-state:paused}
+  @keyframes scrollUp{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+  .wrow{font-size:10.5px;line-height:1.5;color:var(--muted);padding:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wrow b{color:var(--accent);font-weight:600}
+  .previews{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .pcard{text-align:center}
+  .pcard .im{
+    position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#fff;
+    box-shadow:inset 0 0 0 1px rgba(200,16,46,.14);
+  }
+  .pcard .im img{width:100%;height:100%;object-fit:cover;display:block}
+  .pcard .im .ph{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:20px;color:var(--accent);font-weight:800}
+  .pcard .nm{font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- 面板 ---------- */
+  .panel{
+    position:relative;margin-top:14px;padding:16px;border-radius:var(--r-card);
+    border:1px solid var(--line);text-align:left;
+    background:#fff;
+    box-shadow:0 14px 34px -26px rgba(163,12,36,.45);
+  }
+  .panel h3{margin:0 0 4px;font-size:15px;color:var(--text);letter-spacing:.04em}
+  .panel .sub{margin:0 0 14px;font-size:12px;color:var(--muted);line-height:1.65}
+  .tabs2{display:flex;gap:8px;margin-bottom:16px}
+  .tab2{
+    flex:1;appearance:none;cursor:pointer;padding:9px 0;border-radius:11px;
+    border:1px solid var(--line);background:#fff;color:var(--muted);
+    font-size:13px;font-weight:600;
+  }
+  .tab2.is-on{color:#fff;border-color:transparent;background:linear-gradient(180deg,#d6203c,#b30d26);box-shadow:0 8px 18px -12px rgba(163,12,36,.8)}
+  .field{display:block;margin-bottom:12px}
+  .field > span{display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px}
+  .field input[type=text],.field input[type=tel],.field input[type=number],.field input[type=password],.field input[type=datetime-local],.field select{
+    width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);
+    background:#fff;color:var(--text);font-size:14px;outline:none;
+  }
+  .field input::placeholder{color:rgba(138,118,122,.55)}
+  .field input:focus,.field select:focus{border-color:rgba(200,16,46,.55);box-shadow:0 0 0 3px rgba(200,16,46,.08)}
+  .row2{display:flex;gap:10px}
+  .row2 > *{flex:1;min-width:0}
+  .with-btn{display:flex;gap:8px}
+  .with-btn input{flex:1;min-width:0}
+  .btn{
+    appearance:none;cursor:pointer;border-radius:11px;border:1px solid transparent;
+    background:linear-gradient(180deg,#d6203c,#b30d26);color:#fff;
+    font-size:14px;font-weight:800;padding:12px 18px;
+    box-shadow:0 8px 20px -12px rgba(163,12,36,.85);transition:.18s;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn.wide{width:100%}
+  .btn.sm{font-size:12.5px;padding:8px 13px;border-radius:9px}
+  .btn.ghost{background:var(--accent-soft);border-color:var(--line);color:var(--accent-2);font-weight:600;box-shadow:none}
+  .btn.danger{border-color:rgba(214,69,69,.5);background:#fdecec;color:#b02a2a;box-shadow:none}
+  .radios{display:flex;flex-wrap:wrap;gap:8px}
+  .radios label{
+    display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text);
+    border:1px solid var(--line);border-radius:9px;padding:8px 11px;cursor:pointer;background:#fff
+  }
+  .radios input{accent-color:var(--accent)}
+  .file-field{display:block;margin-bottom:12px}
+  .file-field input[type=file]{
+    width:100%;padding:10px;border-radius:11px;border:1px dashed rgba(200,16,46,.35);
+    background:#fff8f9;color:var(--muted);font-size:12px;
+  }
+  .thumb{display:block;margin-top:8px;max-width:100%;max-height:120px;border-radius:9px;border:1px solid var(--line)}
+  .note{font-size:11.5px;color:var(--muted);line-height:1.7;margin:12px 0 0}
+  .note a{color:var(--accent);cursor:pointer}
+  .who{font-size:13px;line-height:1.75;color:var(--text)}
+  .who b{font-size:15px;color:var(--text)}
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:9px 0;border-bottom:1px solid rgba(200,16,46,.1)}
+  .kv:last-child{border-bottom:0}
+  .kv span:first-child{color:var(--muted)}
+  .refbox{display:flex;gap:8px;margin:12px 0 6px}
+  .refbox input{
+    flex:1;min-width:0;padding:10px 12px;border-radius:9px;border:1px solid var(--line);
+    background:#fff;color:var(--text);font-size:12px;outline:none;
+  }
+  .rec{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(200,16,46,.08);font-size:13px}
+  .rec:last-child{border-bottom:0}
+  .rec .t{color:var(--muted);font-size:11.5px}
+  .rec .won{color:var(--accent);font-weight:700}
+  .empty{font-size:12.5px;color:var(--muted);padding:10px 0}
+
+  /* ---------- 用户端页面 ---------- */
+  .page-stage{padding-bottom:96px}
+  .auth-hero{margin:10px 0 18px;text-align:center}
+  .auth-hero .mini-wheel{width:104px;height:104px;margin:0 auto 12px;border-radius:50%;
+    border:6px solid var(--accent);background:conic-gradient(#fff 0 45deg,#fde8ec 0 90deg,#fff 0 135deg,#fde8ec 0 180deg,#fff 0 225deg,#fde8ec 0 270deg,#fff 0 315deg,#fde8ec 0);
+    box-shadow:0 14px 30px -16px rgba(163,12,36,.6),inset 0 0 0 3px #fff}
+  .auth-hero h1{margin:0;font-size:26px;font-weight:900;letter-spacing:.02em;
+    font-family:"Songti SC","STSong",serif;color:var(--accent)}
+  .auth-hero p{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
+  .status-card{text-align:center;padding:24px 18px}
+  .status-pill{display:inline-block;font-size:12px;font-weight:700;padding:5px 14px;border-radius:999px}
+  .status-pill.wait{color:var(--accent);background:var(--accent-soft);border:1px solid rgba(200,16,46,.25)}
+  .status-pill.ok{color:var(--green);background:rgba(31,157,103,.09);border:1px solid rgba(31,157,103,.3)}
+  .status-pill.no{color:var(--danger);background:rgba(214,69,69,.08);border:1px solid rgba(214,69,69,.28)}
+  .status-title{margin:14px 0 6px;font-size:22px;font-weight:900;color:var(--text)}
+  .chance-big{margin:16px 0 2px;font-size:38px;font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums}
+  .chance-big small{font-size:13px;color:var(--muted);font-weight:600;margin-left:4px}
+  .btn[disabled],.btn.off{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .rules{margin:8px 0 0;padding-left:18px;font-size:12px;line-height:1.85;color:var(--muted)}
+  .rules li{margin-bottom:2px}
+  .warn-panel{border-color:rgba(214,69,69,.35);background:#fff7f7}
+  .vendor-info{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.6}
+  .vendor-info.ok{border:1px solid rgba(31,157,103,.3);background:#f1faf6;color:#1c6b4b}
+  .vendor-info.err{border:1px solid rgba(214,69,69,.3);background:#fdf1f1;color:#a33232}
+  .vendor-info b{color:var(--text)}
+  .qrbox{margin:12px auto 0;width:168px;height:168px;padding:10px;border-radius:14px;border:1px solid var(--line);background:#fff;
+    display:flex;align-items:center;justify-content:center}
+  .qrbox img{width:100%;height:100%;object-fit:contain;display:block}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
+    border-top:1px solid var(--line);background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    font-size:10px;color:var(--muted);padding:5px 0;border-radius:9px}
+  .tabbar a svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7}
+  .tabbar a.on{color:var(--accent);font-weight:700;background:var(--accent-soft)}
+  .prize-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(200,16,46,.08)}
+  .prize-item:last-child{border-bottom:0}
+  .pi-img{width:48px;height:48px;border-radius:10px;overflow:hidden;background:var(--accent-soft);flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:var(--accent)}
+  .pi-img img{width:100%;height:100%;object-fit:cover}
+  .pi-main{flex:1;min-width:0}
+  .pi-name{font-size:14px;font-weight:700;color:var(--text)}
+  .pi-meta{font-size:11px;color:var(--muted);margin-top:3px}
+  .thumbwrap{position:relative;display:inline-block;margin-top:8px}
+  .thumbwrap .thumb{margin:0}
+  .thumb-del{position:absolute;right:4px;top:4px;appearance:none;border:0;border-radius:999px;
+    background:rgba(37,27,29,.72);color:#fff;font-size:10px;padding:3px 8px;cursor:pointer}
+  .loading-tip{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--muted);padding:10px 0}
+  .spin-dot{width:13px;height:13px;border-radius:50%;border:2px solid rgba(200,16,46,.2);border-top-color:var(--accent);
+    animation:rot .8s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+
+  /* ---------- 品牌底栏 ---------- */
+  .brandfoot{position:relative;margin-top:26px;padding:18px 10px 8px;text-align:center;border-top:1px solid rgba(200,16,46,.15)}
+  .brandfoot .bn{font-size:19px;letter-spacing:.14em;font-weight:800;
+    font-family:"Songti SC","STSong",serif;
+    background:linear-gradient(180deg,#d6203c,#930a20);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brandfoot .bs{margin-top:4px;font-size:10.5px;letter-spacing:.12em;color:var(--muted)}
+  .brandfoot .sky{height:26px;margin-top:8px;border-radius:4px;
+    background:linear-gradient(0deg,rgba(200,16,46,.1),rgba(200,16,46,0));}
+
+  /* ---------- 浮动按钮 ---------- */
+  .fabs{position:fixed;right:14px;bottom:18px;z-index:20;display:flex;flex-direction:column;gap:10px}
+  .fab{
+    width:56px;height:56px;border-radius:50%;border:1px solid rgba(200,16,46,.25);cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,#e8455f,#b30d26 70%);
+    color:#fff;font-size:10px;font-weight:800;line-height:1.15;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    box-shadow:0 10px 22px -10px rgba(163,12,36,.7);
+  }
+  .fab svg{width:18px;height:18px;margin-bottom:1px}
+
+  /* ---------- 弹层 ---------- */
+  .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    background:rgba(60,10,20,.42);backdrop-filter:blur(5px);padding:24px}
+  .modal[hidden]{display:none}
+  .modal-card{
+    width:100%;max-width:320px;padding:26px 22px;border-radius:20px;text-align:center;
+    border:2px solid rgba(200,16,46,.3);
+    background:linear-gradient(165deg,#ffffff,#fff5f6);
+    box-shadow:0 30px 70px -30px rgba(163,12,36,.55);
+    animation:pop .28s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes pop{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:none}}
+  .modal-card .mt{font-size:11px;letter-spacing:.24em;color:var(--accent)}
+  .modal-card .mp{margin:12px 0 6px;font-size:24px;font-weight:900;color:var(--accent-2);
+    font-family:"Songti SC","STSong",serif}
+  .modal-card .md{font-size:12.5px;color:var(--muted);line-height:1.7;margin-bottom:20px}
+  .modal-card .mimg{margin:14px auto 4px;width:120px;height:120px;border-radius:18px;
+    background:var(--accent-soft);border:1px solid rgba(200,16,46,.2);
+    display:flex;align-items:center;justify-content:center;overflow:hidden;padding:10px}
+  .modal-card .mimg img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+
+  /* ---------- 后台 ---------- */
+  .admin-top{max-width:1080px}
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px;max-width:1080px;margin:0 auto;position:relative;z-index:1}
+  .tabs .tab{
+    flex:0 0 auto;appearance:none;cursor:pointer;padding:9px 16px;border-radius:999px;
+    border:1px solid var(--line);background:#fff;color:var(--muted);
+    font-size:13px;font-weight:600;white-space:nowrap;
+  }
+  .tabs .tab.on{color:#fff;border-color:transparent;background:linear-gradient(180deg,#d6203c,#b30d26);box-shadow:0 8px 18px -12px rgba(163,12,36,.8)}
+  .admin-body{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:8px 16px 60px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .stat{padding:16px;border-radius:14px;border:1px solid var(--line);background:#fff;box-shadow:0 10px 24px -22px rgba(163,12,36,.45)}
+  .stat .k{font-size:11.5px;color:var(--muted)}
+  .stat .v{margin-top:6px;font-size:24px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+  .card{position:relative;padding:18px;border-radius:14px;border:1px solid var(--line);background:#fff;margin-bottom:16px;box-shadow:0 10px 24px -22px rgba(163,12,36,.45)}
+  .card h4{margin:0 0 12px;font-size:14px;color:var(--text)}
+  .pform{display:grid;grid-template-columns:1.4fr 1fr .8fr .8fr auto;gap:8px;align-items:center}
+  .pform input,.pform select{
+    width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);
+    background:#fff;color:var(--text);font-size:13px;outline:none;
+  }
+  .pform input:focus,.pform select:focus{border-color:rgba(200,16,46,.55)}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}
+  table.tbl th{text-align:left;font-weight:600;color:var(--muted);font-size:11.5px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.tbl td{padding:10px;border-bottom:1px solid rgba(200,16,46,.08);vertical-align:middle}
+  table.tbl tr:last-child td{border-bottom:0}
+  .tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .tag.ok{color:var(--green);border-color:rgba(31,157,103,.4);background:rgba(31,157,103,.08)}
+  .tag.wait{color:var(--accent);border-color:rgba(200,16,46,.35);background:var(--accent-soft)}
+  .tag.no{color:var(--danger);border-color:rgba(214,69,69,.4);background:rgba(214,69,69,.08)}
+  .ops{display:flex;gap:6px;flex-wrap:wrap}
+  .sw{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text);margin-bottom:14px}
+  .sw input{width:16px;height:16px;accent-color:var(--accent)}
+  .settings-row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+  .settings-row .field{margin-bottom:0;min-width:150px}
+  .admin-login{max-width:340px;margin:60px auto;padding:24px;border-radius:18px;border:1px solid var(--line);background:#fff;box-shadow:0 20px 50px -30px rgba(163,12,36,.5)}
+  @media (max-width:720px){
+    .pform{grid-template-columns:1fr 1fr}
+    .pform .btn{grid-column:span 2}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal" class="modal" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  if (!location.hash.startsWith("#/admin")) { location.replace("index.html" + location.search + location.hash); return; }
+
+  /* ================= 基础配置 ================= */
+  var AREA = { name: "中国国际美博会（CIBE）", lat: 23.100952, lng: 113.360903, radius: 1200 };
+  var ADMIN_PWD = "admin888";
+  var STORE_KEY = "cibe_wheel_demo_v4";
+  var ADMIN_KEY = "cibe_admin_ok";
+
+  var IMG = {
+    serum: "https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=luxury%20facial%20serum%20dropper%20bottle%20beauty%20product%20photo%20soft%20pink%20background%20studio%20light&image_size=square",
+    cream: "https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=white%20cosmetic%20cream%20jar%20luxury%20skincare%20product%20photo%20cream%20background&image_size=square",
+    perfume: "https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=elegant%20perfume%20bottle%20gold%20cap%20luxury%20product%20photo%20pink%20background&image_size=square",
+    envelope: "https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=red%20envelope%20with%20gold%20pattern%20festive%20lucky%20money%20product%20photo&image_size=square",
+    device: "https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=handheld%20facial%20beauty%20device%20white%20and%20gold%20product%20photo%20minimal&image_size=square",
+    set: "https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=skincare%20gift%20set%20pastel%20green%20packaging%20product%20photo&image_size=square",
+    thermos: "https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=white%20thermos%20bottle%20product%20photo%20minimal%20clean%20background&image_size=square",
+    giftbox: "https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=gold%20gift%20box%20with%20ribbon%20on%20red%20background%20product%20photo&image_size=square"
+  };
+
+  /* ================= 工具 ================= */
+  function now() { return Date.now(); }
+  function uid(p) { return p + "_" + Math.random().toString(36).slice(2, 9); }
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function maskPhone(p) { return p ? String(p).slice(0, 3) + "****" + String(p).slice(7) : ""; }
+  function fmtTime(ts) {
+    var d = new Date(ts), z = function (n) { return (n < 10 ? "0" : "") + n; };
+    return (d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes());
+  }
+  function fmtDist(m) {
+    if (m == null || !isFinite(m)) return "—";
+    return m >= 1000 ? (m / 1000).toFixed(2) + " km" : Math.round(m) + " m";
+  }
+  function toast(msg) {
+    var d = document.createElement("div");
+    d.textContent = msg;
+    d.style.cssText = "position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:99;" +
+      "background:#fff;border:1px solid rgba(200,16,46,.22);color:#251b1d;" +
+      "padding:10px 16px;border-radius:999px;font-size:13px;max-width:86vw;text-align:center;" +
+      "box-shadow:0 12px 30px -12px rgba(163,12,36,.45);pointer-events:none";
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 2400);
+  }
+  function isPhone(v) { return /^1[3-9]\d{9}$/.test(String(v || "").trim()); }
+
+  /* ================= 数据层 ================= */
+  function seed() {
+    var t = now();
+    return {
+      settings: {
+        activityOn: true, requireGeo: true, radius: AREA.radius,
+        refCap: 3, dailyLimit: 3, sqmPerChance: 20, startAt: "", endAt: ""
+      },
+      prizes: [
+        { id: "p1", name: "精华水", weight: 1, stock: 2, type: "prize", img: IMG.serum },
+        { id: "p2", name: "面霜", weight: 3, stock: 8, type: "prize", img: IMG.cream },
+        { id: "p3", name: "香水", weight: 8, stock: 30, type: "prize", img: IMG.perfume },
+        { id: "p4", name: "红包", weight: 15, stock: 100, type: "prize", img: IMG.envelope },
+        { id: "p5", name: "美容仪", weight: 10, stock: 50, type: "prize", img: IMG.device },
+        { id: "p6", name: "护肤套装", weight: 12, stock: 60, type: "prize", img: IMG.set },
+        { id: "p7", name: "保温杯", weight: 14, stock: 80, type: "prize", img: IMG.thermos }
+      ],
+      users: [
+        { id: "u1", phone: "13800000001", role: "exhibitor", name: "美博展商", company: "广州佳美展览有限公司", code: "CIBE01", refBy: "", chances: 2, boothArea: 80, quotaIssued: 1, createdAt: t - 86400000 * 3 },
+        { id: "u2", phone: "13800000002", role: "exhibitor", name: "展商二号", company: "珀莱雅展位 B12", code: "CIBE02", refBy: "", chances: 1, boothArea: 24, quotaIssued: 0, createdAt: t - 86400000 * 2 },
+        { id: "u3", phone: "13900000003", role: "buyer", name: "张女士", company: "花漾美妆门店", code: "B000003", refBy: "CIBE01", pool: "pro", status: "approved", verified: true, approvedOnce: true, chances: 1, createdAt: t - 86400000, credentials: [{ kind: "营业执照", image: "" }] },
+        { id: "u4", phone: "13700000004", role: "buyer", name: "李女士", company: "悦己美妆工作室", code: "B000004", refBy: "B000003", pool: "pro", status: "approved", verified: true, approvedOnce: true, chances: 1, createdAt: t - 86400000 * 0.6, credentials: [{ kind: "营业执照", image: "" }] },
+        { id: "u5", phone: "13600000005", role: "buyer", name: "王先生", company: "臻美商贸", code: "B000005", refBy: "B000003", pool: "pro", status: "approved", verified: true, approvedOnce: true, chances: 1, createdAt: t - 86400000 * 0.4, credentials: [{ kind: "营业执照", image: "" }] }
+      ],
+      draws: [
+        { id: "d1", userId: "u1", phone: "13800000001", prizeId: "p4", prizeName: "红包", type: "prize", at: t - 7200000, dist: 320 },
+        { id: "d3", userId: "u1", phone: "13800000001", prizeId: "p7", prizeName: "保温杯", type: "prize", at: t - 3600000, dist: 410 }
+      ],
+      claims: [
+        { id: "c1", userId: "u1", phone: "13800000001", customerPhone: "13900000003", buyerId: "u3", vendorCode: "CIBE01", amount: 1280, image: "", proofText: "AI 识别：金额 ¥1280.00（一致）", ai: "一致", status: "pending", at: t - 1800000 }
+      ],
+      session: null
+    };
+  }
+
+  function ensureSchema(o) {
+    var defs = { refCap: 3, dailyLimit: 3, sqmPerChance: 20, startAt: "", endAt: "" };
+    o.settings = o.settings || {};
+    for (var k in defs) if (o.settings[k] === undefined) o.settings[k] = defs[k];
+    (o.users || []).forEach(function (u) {
+      if (u.role === "exhibitor") {
+        if (u.boothArea === undefined) u.boothArea = 36;
+        if (u.quotaIssued === undefined) u.quotaIssued = 0;
+      } else {
+        if (u.pool === undefined) u.pool = "pro";
+        if (!u.code) u.code = "B" + String(u.phone || "").slice(-6);
+        if (u.verified === undefined) u.verified = true;
+        if (u.status === undefined) u.status = u.verified === false ? "pending" : "approved";
+        if (u.approvedOnce === undefined) u.approvedOnce = u.status === "approved";
+        if (!u.rejectReason) u.rejectReason = "";
+      }
+    });
+    (o.claims || []).forEach(function (c) {
+      if (c.amount === undefined) c.amount = 0;
+      if (!c.proofText) c.proofText = "—";
+      if (!c.ai) c.ai = "—";
+    });
+    return o;
+  }
+  var DB;
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && o.prizes && o.users) return ensureSchema(o);
+      }
+    } catch (e) { /* 忽略损坏数据 */ }
+    var s = seed();
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch (e) {}
+    return s;
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+    catch (e) { toast("本地存储已满，图片可能未保存"); }
+  }
+  DB = load();
+
+  /* ================= 定位 ================= */
+  var PI = Math.PI, A = 6378245.0, EE = 0.00669342162296594323;
+  function outOfChina(lng, lat) { return !(lng > 73.66 && lng < 135.05 && lat > 3.86 && lat < 53.55); }
+  function tLat(x, y) {
+    var r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+    r += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
+    r += (20 * Math.sin(y * PI) + 40 * Math.sin(y / 3 * PI)) * 2 / 3;
+    r += (160 * Math.sin(y / 12 * PI) + 320 * Math.sin(y * PI / 30)) * 2 / 3;
+    return r;
+  }
+  function tLng(x, y) {
+    var r = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+    r += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
+    r += (20 * Math.sin(x * PI) + 40 * Math.sin(x / 3 * PI)) * 2 / 3;
+    r += (150 * Math.sin(x / 12 * PI) + 300 * Math.sin(x / 30 * PI)) * 2 / 3;
+    return r;
+  }
+  function wgs84ToGcj02(lng, lat) {
+    if (outOfChina(lng, lat)) return [lng, lat];
+    var dLat = tLat(lng - 105, lat - 35), dLng = tLng(lng - 105, lat - 35);
+    var radLat = lat / 180 * PI, magic = Math.sin(radLat);
+    magic = 1 - EE * magic * magic;
+    var sm = Math.sqrt(magic);
+    dLat = (dLat * 180) / ((A * (1 - EE)) / (magic * sm) * PI);
+    dLng = (dLng * 180) / (A / sm * Math.cos(radLat) * PI);
+    return [lng + dLng, lat + dLat];
+  }
+  function distance(lat1, lng1, lat2, lng2) {
+    var R = 6371000, rad = PI / 180;
+    var dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  var geo = { state: "idle", lat: null, lng: null, dist: null, acc: null, label: "", msg: "", addr: "" };
+
+  function geoCheck() {
+    geo.state = "checking"; geo.msg = ""; render();
+    if (!navigator.geolocation) {
+      geo.state = "error"; geo.msg = "浏览器不支持定位"; render(); return;
+    }
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var wlat = pos.coords.latitude, wlng = pos.coords.longitude;
+      var c = wgs84ToGcj02(wlng, wlat);
+      geo.addr = "";
+      applyPos(c[1], c[0], pos.coords.accuracy || 0, "设备定位");
+      reverseGeo(wlat, wlng);
+    }, function (err) {
+      geo.state = "error";
+      geo.msg = err.code === 1 ? "定位权限被拒绝，请在浏览器中允许定位"
+        : err.code === 3 ? "定位超时，请到开阔处重试" : "无法获取定位";
+      render();
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+  }
+  function applyPos(lat, lng, acc, label) {
+    geo.lat = lat; geo.lng = lng; geo.acc = acc; geo.label = label;
+    if (label === "模拟位置") geo.addr = AREA.name + " · 展馆中心";
+    geo.dist = distance(lat, lng, AREA.lat, AREA.lng);
+    geo.state = geo.dist <= DB.settings.radius ? "in" : "out";
+    render();
+  }
+  function reverseGeo(lat, lng) {
+    try {
+      var url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
+        encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lng) +
+        "&accept-language=zh-CN&zoom=18";
+      fetch(url, { headers: { "Accept": "application/json" } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d && d.display_name) { geo.addr = d.display_name; render(); }
+        })
+        .catch(function () {});
+    } catch (e) {}
+  }
+
+  /* ================= 视图状态 ================= */
+  var rot = 0, spinning = false;
+  var adminTab = "overview";
+  var pendingCred = "";
+  var pendingClaim = "";
+  var pendingDeal = "";
+  var pendingRef = new URLSearchParams(location.search).get("ref") || "";
+
+  function me() {
+    if (!DB.session) return null;
+    for (var i = 0; i < DB.users.length; i++) if (DB.users[i].id === DB.session) return DB.users[i];
+    return null;
+  }
+  function findByPhone(p) {
+    p = String(p || "").trim();
+    for (var i = 0; i < DB.users.length; i++) if (DB.users[i].phone === p) return DB.users[i];
+    return null;
+  }
+  function wheelPrizes() {
+    return DB.prizes.filter(function (p) { return p.weight > 0 && p.stock !== 0 && p.type !== "thanks"; }).slice(0, 8);
+  }
+  function pickPrize(list) {
+    var total = 0, i;
+    for (i = 0; i < list.length; i++) total += list[i].weight;
+    var r = Math.random() * total;
+    for (i = 0; i < list.length; i++) {
+      r -= list[i].weight;
+      if (r <= 0) return list[i];
+    }
+    return list[list.length - 1];
+  }
+
+  /* ================= 抽奖规则 ================= */
+  function dayKey(ts) {
+    var d = new Date(ts), z = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate());
+  }
+  function todayDraws(u) {
+    if (!u) return 0;
+    var key = dayKey(now());
+    return DB.draws.filter(function (d) { return d.userId === u.id && dayKey(d.at) === key; }).length;
+  }
+  function refCountOf(u) {
+    if (!u || !u.code) return 0;
+    return DB.users.filter(function (x) {
+      return x.role === "buyer" && x.refBy === u.code && userStatus(x) === "approved";
+    }).length;
+  }
+  function userByCode(code) {
+    for (var i = 0; i < DB.users.length; i++) if (DB.users[i].code === code) return DB.users[i];
+    return null;
+  }
+  function boothQuota(u) {
+    var per = Number(DB.settings.sqmPerChance) || 20;
+    return Math.max(0, Math.floor((Number(u.boothArea) || 0) / per));
+  }
+  function quotaLeft(u) { return Math.max(0, boothQuota(u) - (u.quotaIssued || 0)); }
+  function poolName(u) {
+    if (!u) return "";
+    if (u.role === "exhibitor") return "展商成交池";
+    return u.pool === "deal" ? "展商成交池" : "专业买家池";
+  }
+  function windowState() {
+    var s = DB.settings, t = now();
+    if (s.startAt && t < new Date(s.startAt).getTime()) return { ok: false, msg: "活动尚未开始" };
+    if (s.endAt && t > new Date(s.endAt).getTime()) return { ok: false, msg: "活动已结束" };
+    return { ok: true };
+  }
+  function canSpin(u) {
+    if (!DB.settings.activityOn) return { ok: false, msg: "活动已结束" };
+    if (!u) return { ok: false, msg: "请先完成登记或登录后再抽奖" };
+    if (userStatus(u) !== "approved") return { ok: false, msg: "资质审核通过后才可抽奖" };
+    if (DB.settings.requireGeo && geo.state !== "in") return { ok: false, msg: "请先通过展馆定位校验" };
+    var w = windowState();
+    if (!w.ok) return w;
+    var limit = Number(DB.settings.dailyLimit) || 0;
+    if (limit > 0 && todayDraws(u) >= limit) return { ok: false, msg: "今日抽奖已达上限（" + limit + " 次）" };
+    if (!(u.chances > 0)) return { ok: false, msg: "剩余抽奖次数不足" };
+    return { ok: true };
+  }
+
+  /* ================= 转盘绘制 ================= */
+  var SECTOR = ["#ffffff", "#fde8ec", "#fff6f7", "#fbdce3", "#ffffff", "#fce8ec", "#fff4f5", "#fbe0e6"];
+
+  function wheelHTML(list) {
+    var n = list.length || 1, step = 360 / n, i, d = "", slots = "";
+    for (i = 0; i < n; i++) {
+      var a0 = (-90 + i * step) * PI / 180, a1 = (-90 + (i + 1) * step) * PI / 180;
+      var x0 = 150 + 140 * Math.cos(a0), y0 = 150 + 140 * Math.sin(a0);
+      var x1 = 150 + 140 * Math.cos(a1), y1 = 150 + 140 * Math.sin(a1);
+      var large = step > 180 ? 1 : 0;
+      d += '<path d="M150,150 L' + x0.toFixed(1) + ',' + y0.toFixed(1) +
+        ' A140,140 0 ' + large + ' 1 ' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Z" fill="' +
+        SECTOR[i % SECTOR.length] + '" stroke="rgba(200,16,46,.16)" stroke-width="1.2"/>';
+    }
+    for (i = 0; i < list.length; i++) {
+      var midDeg = -90 + (i + 0.5) * step;
+      var item = list[i];
+      slots += '<div class="slot' + (item.img ? "" : " ph") + '" style="transform:rotate(' + midDeg.toFixed(2) +
+        'deg) translateY(-95px) rotate(' + (-midDeg).toFixed(2) + 'deg)">' +
+        (item.img ? '<img src="' + esc(item.img) + '" alt="' + esc(item.name) + '" loading="lazy">' : esc(item.name.charAt(0))) +
+        "</div>";
+    }
+    return '<svg viewBox="0 0 300 300" role="img" aria-label="抽奖转盘">' + d + "</svg>" + slots;
+  }
+
+  /* ================= 用户端 ================= */
+  function locBar() {
+    var s = DB.settings;
+    if (!s.requireGeo) return '<div class="loc"><span class="dot"></span><span class="loc-t">本场未强制校验定位，可直接抽奖</span>' +
+      '<button class="mini" data-act="geo">检测定位</button></div>';
+    var cls = "", text = "";
+    if (geo.state === "idle") text = "等待授权定位";
+    else if (geo.state === "checking") text = "正在获取定位…";
+    else if (geo.state === "in") { cls = "ok"; text = "已进入" + AREA.name + "范围 · 距中心 " + fmtDist(geo.dist); }
+    else if (geo.state === "out") { cls = "warn"; text = "未在" + AREA.name + "范围内 · 距中心 " + fmtDist(geo.dist); }
+    else { cls = "err"; text = geo.msg || "定位不可用"; }
+    var addrHtml = (geo.addr && geo.state !== "checking")
+      ? '<br><span class="loc-addr">当前位置：' + esc(geo.addr) + '</span>' : "";
+    return '<div class="loc ' + cls + '"><span class="dot"></span><span class="loc-t">' + esc(text) + addrHtml +
+      '</span><button class="mini" data-act="sim" data-mode="in">模拟在展馆</button>' +
+      '<button class="mini" data-act="geo">重新定位</button></div>';
+  }
+
+  function featureRow() {
+    var ic = {
+      diamond: '<svg viewBox="0 0 24 24" fill="none" stroke="#c8102e" stroke-width="1.4"><path d="M12 3l4 5-4 13L8 8l4-5z"/><path d="M4 8h16"/></svg>',
+      gift: '<svg viewBox="0 0 24 24" fill="none" stroke="#c8102e" stroke-width="1.4"><rect x="3" y="9" width="18" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-3 0-4-1.5-4-3a2 2 0 014 0c0 1.5-1 3-4 3zm0 0c3 0 4-1.5 4-3a2 2 0 00-4 0c0 1.5 1 3 4 3z"/></svg>',
+      heart: '<svg viewBox="0 0 24 24" fill="none" stroke="#c8102e" stroke-width="1.4"><path d="M12 20s-7-4.5-7-9a4 4 0 017-2.6A4 4 0 0119 11c0 4.5-7 9-7 9z"/></svg>',
+      crown: '<svg viewBox="0 0 24 24" fill="none" stroke="#c8102e" stroke-width="1.4"><path d="M3 8l4 3 5-6 5 6 4-3-2 11H5L3 8z"/></svg>'
+    };
+    var items = [
+      [ic.diamond, "大牌美妆", "超值好礼"],
+      [ic.gift, "互动有礼", "惊喜不断"],
+      [ic.heart, "会员专享", "福利加倍"],
+      [ic.crown, "美业盛会", "美丽相约"]
+    ];
+    return '<div class="features">' + items.map(function (it) {
+      return '<div class="f-item">' + it[0] + "<b>" + it[1] + "</b><span>" + it[2] + "</span></div>";
+    }).join("") + "</div>";
+  }
+
+  function crownSVG() {
+    return '<svg class="crown" viewBox="0 0 60 40" aria-hidden="true">' +
+      '<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#ff8fa1"/><stop offset=".55" stop-color="#d6203c"/><stop offset="1" stop-color="#8f0a1e"/>' +
+      "</linearGradient></defs>" +
+      '<path d="M6 30 L10 8 L22 19 L30 4 L38 19 L50 8 L54 30 Z" fill="url(#cg)" stroke="#8f0a1e" stroke-width="1.2"/>' +
+      '<rect x="6" y="30" width="48" height="6" rx="2" fill="url(#cg)" stroke="#8f0a1e" stroke-width="1"/>' +
+      '<circle cx="30" cy="12" r="2.2" fill="#ffffff"/><circle cx="16" cy="16" r="1.8" fill="#ffffff"/><circle cx="44" cy="16" r="1.8" fill="#ffffff"/>' +
+      "</svg>";
+  }
+
+  var AUTH_KEY = "cibe_auth_phone_v1";
+  function authPhone() {
+    try { return localStorage.getItem(AUTH_KEY) || ""; } catch (e) { return ""; }
+  }
+  function setAuthPhone(p) {
+    try { p ? localStorage.setItem(AUTH_KEY, p) : localStorage.removeItem(AUTH_KEY); } catch (e) {}
+  }
+  function userStatus(u) {
+    if (!u) return "new";
+    return u.status || (u.verified === false ? "pending" : "approved");
+  }
+  function brandFooter() {
+    return '<div class="brandfoot"><div class="bn">广州美博会</div>' +
+      '<div class="bs">连接美丽产业 · 共创美好未来</div><div class="sky"></div></div>';
+  }
+  function tabbar(active) {
+    var items = [
+      ["wheel", "抽奖", '<circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 3"/>'],
+      ["invite", "邀约", '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.5-5 6-5s6 2 6 5"/><path d="M17 8h4M19 6v4"/>'],
+      ["prizes", "我的奖品", '<rect x="4" y="9" width="16" height="10" rx="1.5"/><path d="M4 9h16M12 9v10"/>']
+    ];
+    return '<nav class="tabbar">' + items.map(function (it) {
+      return '<a href="#/' + it[0] + '" class="' + (active === it[0] ? "on" : "") + '">' +
+        '<svg viewBox="0 0 24 24">' + it[2] + "</svg><span>" + it[1] + "</span></a>";
+    }).join("") + "</nav>";
+  }
+  function pageShell(inner, active, opts) {
+    opts = opts || {};
+    var u = me();
+    return '<header class="topbar">' +
+        '<a class="circ" href="' + (opts.back || "#/status") + '" aria-label="返回">‹</a>' +
+        '<div class="brand"><span class="pip"></span>' + esc(opts.title || "中国国际美博会") + "</div>" +
+        '<div class="top-right">' + (u ? '<span class="chip">剩余 <b data-chances>' + u.chances + "</b> 次</span>" : "") + "</div>" +
+      "</header>" +
+      '<main class="stage page-stage">' + inner + brandFooter() + "</main>" +
+      (opts.tabbar === false ? "" : tabbar(active));
+  }
+
+  function pageLogin() {
+    return '<header class="topbar">' +
+        '<div class="brand"><span class="pip"></span>中国国际美博会</div>' +
+        '<div class="top-right"><a class="link" href="#/admin">后台</a></div>' +
+      "</header>" +
+      '<main class="stage">' +
+        '<div class="auth-hero"><div class="mini-wheel"></div>' +
+          "<h1>幸运大转盘</h1><p>专业买家池 · 展商成交池</p></div>" +
+        '<section class="panel">' +
+          "<h3>手机号授权登录</h3>" +
+          '<p class="sub">手机号作为唯一抽奖标识，用于资格去重与次数累计，无需手工填写。</p>' +
+          '<button class="btn wide" data-act="authorize-demo">手机号一键授权</button>' +
+          '<button class="btn ghost wide" style="margin-top:8px" data-act="authorize-new">使用新手机号体验报名</button>' +
+          '<p class="note">演示环境使用模拟授权手机号；正式环境接入微信/支付宝手机号授权能力。</p>' +
+        "</section>" +
+        '<section class="panel"><h3>参与流程</h3>' +
+          '<div class="rules"><ol style="margin:0;padding-left:18px">' +
+            "<li>授权手机号并提交报名资料</li><li>审核通过后获得抽奖资格</li>" +
+            "<li>到场授权定位后参加大转盘抽奖</li><li>中奖记录可在「我的奖品」查看</li>" +
+          "</ol></div></section>" +
+        brandFooter() +
+      "</main>";
+  }
+
+  function pageApply() {
+    var u = me();
+    var phone = u ? u.phone : authPhone();
+    if (!phone) return pageLogin();
+    var st = userStatus(u);
+    var curCred = u && u.credentials && u.credentials[0] ? u.credentials[0].kind : "营业执照";
+    var rejected = st === "rejected";
+    var radios = ["营业执照", "个人工作证件", "职业技能证书"].map(function (k) {
+      return '<label><input type="radio" name="cred" value="' + k + '"' + (curCred === k ? " checked" : "") + ">" + k + "</label>";
+    }).join("");
+    var body = '<section class="panel">' +
+        "<h3>" + (rejected ? "重新提交报名" : "报名申请") + "</h3>" +
+        '<p class="sub">已授权手机号：<b style="color:var(--accent)">' + maskPhone(phone) + "</b>。三项信息齐全方可提交。</p>" +
+        (rejected ? '<div class="vendor-info err">驳回原因：' + esc(u.rejectReason || "资料不完整，请补充后重新提交") + "</div>" : "") +
+        '<form data-act="apply">' +
+          '<label class="field"><span>姓名</span><input name="name" type="text" maxlength="20" value="' + esc(u ? u.name : "") + '" placeholder="与所提交证件一致" required></label>' +
+          '<label class="field"><span>企业名 / 门店名</span><input name="company" type="text" maxlength="30" value="' + esc(u ? u.company : "") + '" placeholder="与资质凭证上的经营主体一致" required></label>' +
+          '<div class="field"><span>资质凭证（三选一）</span><div class="radios">' + radios + "</div></div>" +
+          '<label class="file-field"><span style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px">上传资质凭证照片</span>' +
+            '<input type="file" accept="image/*" data-file="cred"></label>' +
+          '<button class="btn wide" type="submit">' + (rejected ? "重新提交，进入审核" : "提交报名，进入审核") + "</button>" +
+        "</form>" +
+        '<p class="note">同一手机号重复提交以最后一次为准；提交后状态为「审核中」，审核期间不展示抽奖入口。</p>' +
+      "</section>";
+    return pageShell(body, "", { title: "报名申请", back: u ? "#/status" : "#/login", tabbar: false });
+  }
+
+  function pageStatus() {
+    var u = me();
+    if (!u) return pageLogin();
+    var st = userStatus(u);
+    var cap = Number(DB.settings.refCap) || 0;
+    var limit = Number(DB.settings.dailyLimit) || 0;
+    var pill = st === "approved" ? "ok" : st === "rejected" ? "no" : "wait";
+    var label = st === "approved" ? "已通过" : st === "rejected" ? "未通过" : "审核中";
+    var title = st === "approved" ? "抽奖资格已通过" : st === "rejected" ? "审核未通过" : "资料审核中";
+    var desc = st === "approved" ? "欢迎到馆参与抽奖，请先授权定位。"
+      : st === "rejected" ? esc(u.rejectReason || "资料未通过核验，请补充材料后重新提交。")
+      : "已收到报名资料，审核通过后将获得 1 次抽奖机会，审核期间暂不展示抽奖入口。";
+    var actions = "";
+    if (st === "approved") {
+      actions = '<button class="btn wide" data-act="go-wheel">去抽奖</button>' +
+        '<div class="row2" style="margin-top:8px">' +
+          '<a class="btn ghost" href="#/invite">邀约同行</a>' +
+          '<a class="btn ghost" href="#/deal">成交抽奖</a>' +
+        "</div>" +
+        '<a class="btn ghost wide" style="margin-top:8px" href="#/prizes">我的奖品</a>';
+    } else if (st === "rejected") {
+      actions = '<button class="btn wide" data-act="resubmit">重新提交报名</button>';
+    } else {
+      actions = '<div class="loading-tip"><span class="spin-dot"></span>审核中，请稍候…</div>';
+    }
+    var body = '<section class="panel status-card">' +
+        '<span class="status-pill ' + pill + '">' + label + "</span>" +
+        '<div class="status-title">' + title + "</div>" +
+        '<p class="sub" style="margin-bottom:0">' + desc + "</p>" +
+        (st === "approved" ? '<div class="chance-big">' + u.chances + '<small>次抽奖机会</small></div>' +
+          '<div class="chance-bar" style="margin:12px auto 0"><span class="pool-tag">' + poolName(u) + "</span>" +
+          "今日已抽 " + todayDraws(u) + " / " + (limit > 0 ? limit : "不限") + "</div>" : "") +
+      "</section>" +
+      '<section class="panel">' + actions + "</section>" +
+      '<section class="panel"><h3>我的资料</h3>' +
+        '<div class="kv"><span>手机号</span><span>' + maskPhone(u.phone) + "</span></div>" +
+        '<div class="kv"><span>姓名</span><span>' + esc(u.name) + "</span></div>" +
+        '<div class="kv"><span>企业 / 门店</span><span>' + esc(u.company) + "</span></div>" +
+        '<div class="kv"><span>资质凭证</span><span>' + esc((u.credentials || []).map(function (c) { return c.kind; }).join("、") || "—") + "</span></div>" +
+        '<div class="kv"><span>裂变进度</span><span>' + refCountOf(u) + " / " + cap + " 人</span></div>" +
+      "</section>" +
+      '<p class="note" style="text-align:center"><a data-act="switch-account">切换手机号</a></p>';
+    return pageShell(body, "", { title: "资格状态", back: "#/status" });
+  }
+
+  function inviteUrlOf(u) {
+    return location.origin + location.pathname + "?ref=" + u.code;
+  }
+
+  function pageInvite() {
+    var u = me();
+    if (!u) return pageLogin();
+    var cap = Number(DB.settings.refCap) || 0;
+    var invited = refCountOf(u);
+    var left = Math.max(0, cap - invited);
+    var url = inviteUrlOf(u);
+    var qr = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + encodeURIComponent(url);
+    var body = '<section class="panel">' +
+        "<h3>邀约同行</h3>" +
+        '<p class="sub">被邀约人完成报名并通过审核后，你获得 1 次抽奖机会；被邀约人也可继续邀约。</p>' +
+        '<div class="qrbox"><img src="' + esc(qr) + '" alt="邀约二维码" loading="lazy"></div>' +
+        '<div class="refbox"><input readonly id="ref-url" value="' + esc(url) + '">' +
+          '<button class="btn sm" type="button" data-act="copy"' + (left <= 0 ? " disabled" : "") + ">复制</button></div>" +
+        '<div class="kv"><span>已成功邀约</span><span>' + invited + " 人</span></div>" +
+        '<div class="kv"><span>剩余可邀约</span><span>' + left + " / " + cap + " 次</span></div>" +
+        '<button class="btn wide" style="margin-top:10px" data-act="copy"' + (left <= 0 ? " disabled" : "") + ">" +
+          (left > 0 ? "复制邀约入口，分享给同行" : "邀约名额已用完") + "</button>" +
+      "</section>" +
+      '<p class="note" style="text-align:center">邀约上限由后台配置，默认为 3 次。</p>';
+    return pageShell(body, "invite", { title: "邀约同行", back: "#/status" });
+  }
+
+  function drawCodeFor(vendor, phone) {
+    return "D" + String(phone || "").slice(-4) + String(vendor.code || "").slice(-2);
+  }
+
+  function pageDeal() {
+    var u = me();
+    if (!u) return pageLogin();
+    var body = '<section class="panel">' +
+        "<h3>展商成交抽奖</h3>" +
+        '<p class="sub">填写专属展商码与成交信息，AI 核验通过后发放 1 次抽奖机会。同一手机号在同一展商限 1 次。</p>' +
+        '<form data-act="deal-verify">' +
+          '<label class="field"><span>专属展商码</span><input name="vendorCode" type="text" maxlength="12" placeholder="如 CIBE01" autocomplete="off"></label>' +
+          '<div id="vendor-info"></div>' +
+          '<label class="field"><span>专属抽奖码</span><input id="draw-code" type="text" readonly placeholder="填写有效展商码后自动带出"></label>' +
+          '<label class="field"><span>交易金额（元，最低 500）</span><input name="amount" type="number" min="500" step="0.01" placeholder="≥500"></label>' +
+          '<label class="file-field"><span style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px">交易凭证（AI 解析核对）</span>' +
+            '<input type="file" accept="image/*" data-file="deal"></label>' +
+          '<button class="btn wide" type="submit">AI 核验并领取次数</button>' +
+        "</form>" +
+        '<p class="note">不同展商可分别参与：在 A 展商成交可得 1 次，在 B 展商成交可再得 1 次。</p>' +
+      "</section>";
+    return pageShell(body, "", { title: "成交抽奖", back: "#/status" });
+  }
+
+  function pagePrizes() {
+    var u = me();
+    if (!u) return pageLogin();
+    var mine = DB.draws.filter(function (d) { return d.userId === u.id && d.type !== "thanks"; })
+      .sort(function (a, b) { return b.at - a.at; });
+    var rows = mine.map(function (d) {
+      var p = DB.prizes.filter(function (x) { return x.id === d.prizeId; })[0];
+      var img = p && p.img ? '<img src="' + esc(p.img) + '" alt="' + esc(d.prizeName) + '" loading="lazy">' : esc(d.prizeName.charAt(0));
+      return '<div class="prize-item"><div class="pi-img">' + img + "</div>" +
+        '<div class="pi-main"><div class="pi-name">' + esc(d.prizeName) + "</div>" +
+        '<div class="pi-meta">' + esc(d.pool || poolName(u)) + " · " + fmtTime(d.at) + "</div></div></div>";
+    }).join("") || '<div class="empty">还没有中奖记录，去转盘试试手气。</div>';
+    var body = '<section class="panel"><h3>我的奖品</h3>' +
+      '<p class="sub">共 ' + mine.length + " 条中奖记录，按时间倒序排列。</p>" + rows + "</section>" +
+      '<button class="btn wide" data-act="go-wheel">继续抽奖</button>';
+    return pageShell(body, "prizes", { title: "我的奖品", back: "#/status" });
+  }
+
+  function winnersBox() {
+    var rows = DB.draws.filter(function (d) { return d.type !== "thanks"; }).slice(0, 12);
+    if (!rows.length) {
+      rows = [{ phone: "13800000000", prizeName: "幸运好礼" }];
+    }
+    var html = rows.map(function (d) {
+      return '<div class="wrow">恭喜用户 ' + esc(maskPhone(d.phone)) + " 获得 <b>" + esc(d.prizeName) + "</b></div>";
+    }).join("");
+    return '<div class="box">' +
+      '<div class="bt">中奖滚动名单<em>实时</em></div>' +
+      '<div class="marquee"><div class="marquee-track">' + html + html + "</div></div>" +
+    "</div>";
+  }
+
+  function previewBox() {
+    var list = wheelPrizes().slice(0, 8);
+    return '<div class="box">' +
+      '<div class="bt">奖品预览<em>' + list.length + ' 项</em></div>' +
+      '<div class="previews">' + list.map(function (p) {
+        return '<div class="pcard"><div class="im">' +
+          (p.img ? '<img src="' + esc(p.img) + '" alt="' + esc(p.name) + '" loading="lazy">' :
+            '<div class="ph">' + esc(p.name.charAt(0)) + "</div>") +
+          '</div><div class="nm">' + esc(p.name) + "</div></div>";
+      }).join("") + "</div>" +
+    "</div>";
+  }
+
+  function geoGuideHTML() {
+    if (geo.state !== "error") return "";
+    return '<section class="panel warn-panel"><h3>需要授权定位</h3>' +
+      '<p class="sub">' + esc(geo.msg || "请允许浏览器访问位置信息") + "。未授权定位不可抽奖。</p>" +
+      '<button class="btn wide" data-act="geo">重新授权定位</button>' +
+      '<button class="btn ghost wide" style="margin-top:8px" data-act="sim" data-mode="in">演示：模拟在展馆</button></section>';
+  }
+
+  function pageWheel() {
+    var u = me();
+    var s = DB.settings;
+    if (geo.state === "idle") setTimeout(geoCheck, 0);
+    var gate = canSpin(u);
+    var limit = Number(s.dailyLimit) || 0;
+    var body = '<div class="hero">' +
+        '<p class="hero-sub">广州美博会 ·</p>' +
+        '<h1 class="hero-title">大转盘抽奖</h1>' +
+        '<div class="ribbon">幸运抽奖 · 好礼相送</div>' +
+      "</div>" +
+      featureRow() + locBar() + geoGuideHTML() +
+      '<div class="wheel-outer">' + crownSVG() +
+        '<div class="wheel-frame"><div class="wheel-wrap">' +
+          '<div class="pointer"></div>' +
+          '<div class="rotor" style="transform:rotate(' + rot + 'deg)">' + wheelHTML(wheelPrizes()) + "</div>" +
+          '<button class="hub' + (gate.ok ? "" : " off") + '" data-act="spin"><span>抽奖</span><small>GO</small></button>' +
+        "</div></div>" +
+      "</div>" +
+      '<div class="chance-bar"><span class="pool-tag">' + poolName(u) + "</span>" +
+        "剩余 <b data-chances>" + u.chances + "</b> 次 · 今日 <b>" + todayDraws(u) + "</b>/" + (limit > 0 ? limit : "不限") + "</div>" +
+      '<div class="duo">' + winnersBox() + previewBox() + "</div>" +
+      '<section class="panel"><h3>活动规则</h3><ul class="rules">' +
+        "<li>本次为专业买家池抽奖，每次消耗 1 次机会。</li>" +
+        "<li>需在广交会琶洲展馆围栏内抽奖，未授权定位不可参与。</li>" +
+        "<li>每人每天最多 " + (limit > 0 ? limit : "不限") + " 次；次数不足可去邀约或完成成交核验。</li>" +
+        "<li>中奖结果转动结束后即时展示，请凭记录到指定展位领取。</li>" +
+      "</ul></section>";
+    return pageShell(body, "wheel", { title: "大转盘抽奖", back: "#/status" });
+  }
+
+  function viewUser() {
+    var h = (location.hash.replace(/^#\/?/, "") || "").split("?")[0];
+    var u = me();
+    if (h === "login") return u ? pageStatus() : pageLogin();
+    if (!u) return (h === "apply" && authPhone()) ? pageApply() : pageLogin();
+    if (u.role === "exhibitor") return pageLogin();
+    var st = userStatus(u);
+    if (h === "apply") return st === "approved" ? pageStatus() : pageApply();
+    if (h === "" || h === "status") return pageStatus();
+    if (h === "wheel") return st === "approved" ? pageWheel() : pageStatus();
+    if (h === "invite") return st === "approved" ? pageInvite() : pageStatus();
+    if (h === "rank") {
+      history.replaceState(null, "", location.pathname + location.search + "#/status");
+      return pageStatus();
+    }
+    if (h === "deal") return st === "approved" ? pageDeal() : pageStatus();
+    if (h === "prizes") return pagePrizes();
+    return pageStatus();
+  }
+
+  /* ================= 管理后台 ================= */
+  var TABS = [
+    ["overview", "概览"], ["prizes", "奖品"], ["chances", "次数"],
+    ["draws", "记录"], ["claims", "审核"], ["settings", "设置"]
+  ];
+
+  function stats() {
+    var consumed = DB.draws.length;
+    var remaining = DB.users.reduce(function (a, u) { return a + (u.chances || 0); }, 0);
+    var winners = DB.draws.filter(function (d) { return d.type !== "thanks"; }).length;
+    var today = DB.draws.filter(function (d) { return dayKey(d.at) === dayKey(now()); }).length;
+    var pro = DB.users.filter(function (u) { return u.role === "buyer" && u.pool !== "deal"; }).length;
+    var deal = DB.users.filter(function (u) { return u.role === "buyer" && u.pool === "deal"; }).length;
+    return { users: DB.users.length, remaining: remaining, consumed: consumed, issued: consumed + remaining, winners: winners, today: today, pro: pro, deal: deal };
+  }
+
+  function adminLogin() {
+    return '<main class="admin-body"><div class="admin-login">' +
+      '<div class="brand"><span class="pip"></span>抽奖管理后台</div>' +
+      '<p class="sub" style="margin:10px 0 16px;font-size:12px;color:var(--muted)">演示口令：' + ADMIN_PWD + "</p>" +
+      '<form data-act="admin-login">' +
+        '<label class="field"><span>管理口令</span><input name="pwd" type="password" placeholder="请输入口令"></label>' +
+        '<button class="btn wide" type="submit">进入后台</button>' +
+      "</form>" +
+      '<p class="note"><a href="#/" style="color:#c8102e">返回前台</a></p>' +
+    "</div></main>";
+  }
+
+  function panelOverview() {
+    var s = stats();
+    return '<div class="grid">' +
+        '<div class="stat"><div class="k">参与人数</div><div class="v">' + s.users + "</div></div>" +
+        '<div class="stat"><div class="k">累计发放机会</div><div class="v">' + s.issued + "</div></div>" +
+        '<div class="stat"><div class="k">已抽奖次数</div><div class="v">' + s.consumed + "</div></div>" +
+        '<div class="stat"><div class="k">剩余可用次数</div><div class="v">' + s.remaining + "</div></div>" +
+        '<div class="stat"><div class="k">中奖次数</div><div class="v">' + s.winners + "</div></div>" +
+        '<div class="stat"><div class="k">今日抽奖</div><div class="v">' + s.today + "</div></div>" +
+        '<div class="stat"><div class="k">专业买家 / 成交买家</div><div class="v">' + s.pro + " / " + s.deal + "</div></div>" +
+      "</div>" +
+      '<div class="card"><h4>奖品发放情况</h4><div class="tblwrap"><table class="tbl">' +
+        "<tr><th>奖品</th><th>权重</th><th>库存</th><th>已发放</th></tr>" +
+        DB.prizes.map(function (p) {
+          var won = DB.draws.filter(function (d) { return d.prizeId === p.id; }).length;
+          return "<tr><td>" + esc(p.name) + "</td><td>" + p.weight + "</td><td>" +
+            (p.stock < 0 ? "不限" : p.stock) + "</td><td>" + won + "</td></tr>";
+        }).join("") +
+      "</table></div></div>";
+  }
+
+  function panelPrizes() {
+    return '<div class="card"><h4>奖品配置</h4>' +
+      '<form class="pform" data-act="prize-save">' +
+        '<input type="hidden" name="id" value="">' +
+        '<input name="name" type="text" maxlength="6" placeholder="奖品名称（建议 2-5 字）" required>' +
+        '<select name="type"><option value="prize">实物 / 权益</option><option value="thanks">谢谢参与</option></select>' +
+        '<input name="weight" type="number" min="0" step="1" value="10" title="权重越大中奖概率越高">' +
+        '<input name="stock" type="number" min="-1" step="1" value="10" title="库存，-1 表示不限">' +
+        '<button class="btn sm" type="submit">保存</button>' +
+      "</form>" +
+      '<p class="note">权重决定相对概率；库存为 0 时该奖品自动移出转盘；转盘最多展示 8 个奖项。</p>' +
+      "</div>" +
+      '<div class="card"><h4>奖项列表（' + wheelPrizes().length + " 个在转盘上）</h4>" +
+      '<div class="tblwrap"><table class="tbl"><tr><th>名称</th><th>类型</th><th>权重</th><th>库存</th><th>操作</th></tr>' +
+      DB.prizes.map(function (p) {
+        return "<tr><td>" + esc(p.name) + "</td><td>" + (p.type === "thanks" ? "谢谢参与" : "奖品") + "</td><td>" + p.weight +
+          "</td><td>" + (p.stock < 0 ? "不限" : p.stock) + '</td><td><span class="ops">' +
+          '<button class="btn sm ghost" data-act="prize-edit" data-id="' + p.id + '">编辑</button>' +
+          '<button class="btn sm danger" data-act="prize-del" data-id="' + p.id + '">删除</button>' +
+          "</span></td></tr>";
+      }).join("") +
+      "</table></div></div>";
+  }
+
+  function panelChances() {
+    return '<div class="card"><h4>抽奖次数管理</h4>' +
+      '<p class="note" style="margin-top:0">展商首次登录自动 +1；买家登记 +1；审核通过的购买记录给展商 +1。此处可手动增减。</p>' +
+      '<div class="tblwrap"><table class="tbl"><tr><th>手机号</th><th>身份</th><th>名称</th><th>池 / 额度</th><th>剩余次数（今日）</th><th>操作</th></tr>' +
+      DB.users.map(function (u) {
+        return "<tr><td>" + u.phone + '</td><td><span class="tag">' + (u.role === "exhibitor" ? "展商" : "买家") + "</span></td><td>" +
+          esc(u.name) + "</td><td>" +
+          (u.role === "exhibitor"
+            ? "展位 " + (u.boothArea || 0) + "㎡ · 额度剩余 " + quotaLeft(u)
+            : poolName(u) + " · 裂变 " + refCountOf(u) + "/" + (Number(DB.settings.refCap) || 0)) +
+          "</td><td><b>" + u.chances + "</b>（" + todayDraws(u) + "）</td><td><span class=\"ops\">" +
+          '<button class="btn sm ghost" data-act="adj" data-id="' + u.id + '" data-d="-1">-1</button>' +
+          '<button class="btn sm" data-act="adj" data-id="' + u.id + '" data-d="1">+1</button>' +
+          "</span></td></tr>";
+      }).join("") +
+      "</table></div></div>";
+  }
+
+  function panelDraws() {
+    var rows = DB.draws.slice(0, 50).map(function (d) {
+      return "<tr><td>" + fmtTime(d.at) + "</td><td>" + esc(maskPhone(d.phone)) + "</td><td>" +
+        (d.type === "thanks" ? '<span class="tag">谢谢参与</span>' : esc(d.prizeName)) + "</td><td>" +
+        (d.dist == null ? "—" : fmtDist(d.dist)) + "</td></tr>";
+    }).join("");
+    return '<div class="card"><h4>抽奖记录（最近 50 条）</h4><div class="tblwrap"><table class="tbl">' +
+      "<tr><th>时间</th><th>用户</th><th>结果</th><th>距展馆中心</th></tr>" +
+      (rows || '<tr><td colspan="4" class="empty">暂无记录</td></tr>') + "</table></div></div>";
+  }
+
+  function panelClaims() {
+    if (!DB.claims.length) return '<div class="card"><h4>成交记录核验</h4><p class="empty">暂无待审核记录</p></div>';
+    return '<div class="card"><h4>成交记录核验</h4><div class="tblwrap"><table class="tbl">' +
+      "<tr><th>展商</th><th>客户手机号</th><th>成交金额</th><th>AI 核验</th><th>凭证</th><th>状态</th><th>操作</th></tr>" +
+      DB.claims.map(function (c) {
+        var st = c.status === "approved" ? '<span class="tag ok">已通过</span>'
+          : c.status === "rejected" ? '<span class="tag no">已驳回</span>' : '<span class="tag wait">待审核</span>';
+        var img = c.image ? '<a href="' + c.image + '" target="_blank" rel="noopener"><img src="' + c.image + '" alt="凭证" style="width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"></a>' : "—";
+        var ops = c.status === "pending"
+          ? '<span class="ops"><button class="btn sm" data-act="claim" data-id="' + c.id + '" data-s="approved">通过</button>' +
+            '<button class="btn sm ghost" data-act="claim" data-id="' + c.id + '" data-s="rejected">驳回</button></span>'
+          : "—";
+        return "<tr><td>" + esc(c.phone) + "</td><td>" + esc(c.customerPhone) + "</td><td>¥" +
+          Number(c.amount || 0).toFixed(2) + "</td><td>" + esc(c.proofText || "—") + "</td><td>" + img +
+          "</td><td>" + st + "</td><td>" + ops + "</td></tr>";
+      }).join("") + "</table></div></div>";
+  }
+
+  function panelSettings() {
+    var s = DB.settings;
+    return '<div class="card"><h4>活动设置</h4>' +
+      '<form data-act="settings-save">' +
+        '<label class="sw"><input type="checkbox" name="activityOn"' + (s.activityOn ? " checked" : "") + ">活动开启</label>" +
+        '<label class="sw"><input type="checkbox" name="requireGeo"' + (s.requireGeo ? " checked" : "") + ">强制定位校验（" + AREA.name + "范围内才可抽奖）</label>" +
+        '<div class="settings-row">' +
+          '<label class="field"><span>裂变次数上限（默认 3）</span><input type="number" name="refCap" min="0" step="1" value="' + (s.refCap || 0) + '"></label>' +
+          '<label class="field"><span>每人每天抽奖上限</span><input type="number" name="dailyLimit" min="0" step="1" value="' + (s.dailyLimit || 0) + '"></label>' +
+          '<label class="field"><span>展位换算（㎡ / 1 次）</span><input type="number" name="sqmPerChance" min="1" step="1" value="' + (s.sqmPerChance || 20) + '"></label>' +
+        "</div>" +
+        '<div class="settings-row">' +
+          '<label class="field"><span>使用时段 · 开始</span><input type="datetime-local" name="startAt" value="' + esc(s.startAt || "") + '"></label>' +
+          '<label class="field"><span>使用时段 · 结束</span><input type="datetime-local" name="endAt" value="' + esc(s.endAt || "") + '"></label>' +
+          '<label class="field"><span>判定半径（米）</span><input type="number" name="radius" min="100" step="50" value="' + s.radius + '"></label>' +
+          '<button class="btn sm" type="submit">保存设置</button>' +
+        "</div>" +
+      "</form>" +
+      '<p class="note">当前展馆中心：' + AREA.lat + ", " + AREA.lng + "（GCJ-02）。</p>" +
+      "</div>" +
+      '<div class="card"><h4>数据</h4>' +
+        '<button class="btn sm danger" data-act="reset">重置全部演示数据</button>' +
+        '<p class="note">会清空本机保存的用户、抽奖记录与奖品配置，恢复为初始示例。</p>' +
+      "</div>";
+  }
+
+  var PANELS = {
+    overview: panelOverview, prizes: panelPrizes, chances: panelChances,
+    draws: panelDraws, claims: panelClaims, settings: panelSettings
+  };
+
+  function viewAdmin() {
+    if (sessionStorage.getItem(ADMIN_KEY) !== "1") return adminLogin();
+    return '<header class="admin-top">' +
+        '<div class="brand"><span class="pip"></span>抽奖管理后台</div>' +
+        '<div class="top-right"><a class="link" href="#/">前台预览</a>' +
+          '<button class="mini" data-act="admin-out">退出</button></div>' +
+      "</header>" +
+      '<nav class="tabs">' + TABS.map(function (t) {
+        return '<button class="tab' + (adminTab === t[0] ? " on" : "") + '" data-act="nav" data-tab="' + t[0] + '">' + t[1] + "</button>";
+      }).join("") + "</nav>" +
+      '<main class="admin-body">' + (PANELS[adminTab] || panelOverview)() + "</main>";
+  }
+
+  /* ================= 渲染 ================= */
+  function render() {
+    document.getElementById("app").innerHTML =
+      location.hash.indexOf("#/admin") === 0 ? viewAdmin() : viewUser();
+  }
+
+  /* ================= 交互 ================= */
+  function readImage(file, cb) {
+    if (!/^image\//.test(file.type)) { toast("请上传图片文件"); return; }
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var img = new Image();
+      img.onload = function () {
+        var max = 520, w = img.width, h = img.height;
+        var scale = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement("canvas");
+        c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        cb(c.toDataURL("image/jpeg", 0.72));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function doSpin() {
+    if (spinning) return;
+    var u = me();
+    var gate = canSpin(u);
+    if (!gate.ok) {
+      toast(gate.msg);
+      if (!u) {
+        var panel = document.querySelector(".panel");
+        if (panel) panel.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
+    }
+
+    var list = wheelPrizes();
+    if (!list.length) { toast("奖品未配置"); return; }
+    var hub = document.querySelector(".hub");
+    if (hub) {
+      hub.disabled = true;
+      hub.classList.add("off");
+      var hs = hub.querySelector("span");
+      if (hs) hs.textContent = "抽奖中";
+    }
+    var prize = pickPrize(list);
+    var idx = list.indexOf(prize);
+    if (idx < 0) idx = 0;
+
+    u.chances = Math.max(0, u.chances - 1);
+    if (prize.stock > 0) prize.stock--;
+    DB.draws.unshift({
+      id: uid("d"), userId: u.id, phone: u.phone, prizeId: prize.id, prizeName: prize.name,
+      type: prize.type, pool: poolName(u), at: now(), dist: geo.dist == null ? null : Math.round(geo.dist)
+    });
+    save();
+
+    spinning = true;
+    var step = 360 / list.length;
+    var want = (360 - (idx + 0.5) * step) % 360;
+    var base = rot - (rot % 360);
+    var next = base + 360 * 5 + want;
+    while (next <= rot) next += 360;
+    rot = next;
+
+    var rotor = document.querySelector(".rotor");
+    if (rotor) rotor.style.transform = "rotate(" + rot + "deg)";
+    var chips = document.querySelectorAll("[data-chances]");
+    for (var i = 0; i < chips.length; i++) chips[i].textContent = u.chances;
+
+    setTimeout(function () {
+      spinning = false;
+      openModal(
+        '<div class="mt">CONGRATULATIONS</div>' +
+        (prize.img ? '<div class="mimg"><img src="' + esc(prize.img) + '" alt="' + esc(prize.name) + '"></div>' : "") +
+        '<div class="mp">' + esc(prize.name) + "</div>" +
+        '<div class="md">恭喜中奖！请凭此结果到指定展位领取奖品。</div>' +
+        '<button class="btn wide" data-act="close">知道了</button>'
+      );
+      render();
+    }, 4600);
+  }
+
+  function openModal(html) {
+    var m = document.getElementById("modal");
+    m.innerHTML = '<div class="modal-card">' + html + "</div>";
+    m.hidden = false;
+  }
+  function closeModal() {
+    var m = document.getElementById("modal");
+    m.hidden = true; m.innerHTML = "";
+  }
+
+  function copyRef() {
+    var input = document.getElementById("ref-url");
+    if (!input) return;
+    input.select();
+    try {
+      navigator.clipboard.writeText(input.value).then(function () { toast("邀请链接已复制"); },
+        function () { document.execCommand("copy"); toast("邀请链接已复制"); });
+    } catch (e) { document.execCommand("copy"); toast("邀请链接已复制"); }
+  }
+
+  function autoApprove(id) {
+    setTimeout(function () {
+      var u = DB.users.filter(function (x) { return x.id === id; })[0];
+      if (!u || u.status !== "pending") return;
+      u.status = "approved";
+      u.verified = true;
+      u.rejectReason = "";
+      if (!u.approvedOnce) {
+        u.approvedOnce = true;
+        u.chances = (u.chances || 0) + 1;
+        var owner = userByCode(u.refBy);
+        var cap = Number(DB.settings.refCap) || 0;
+        if (owner && owner.role === "buyer" && refCountOf(owner) <= cap) owner.chances = (owner.chances || 0) + 1;
+      }
+      save();
+      if (me() && me().id === u.id) {
+        render();
+        toast("演示环境：审核已通过，获得 1 次抽奖机会");
+      }
+    }, 2200);
+  }
+
+  function clearUpload(kind, btn) {
+    if (kind === "cred") pendingCred = "";
+    else if (kind === "deal") pendingDeal = "";
+    else pendingClaim = "";
+    var box = btn.closest(".thumbwrap");
+    if (box) box.remove();
+    var field = btn.closest(".file-field");
+    var input = field && field.querySelector('input[type="file"]');
+    if (input) input.value = "";
+    toast("已删除，可重新上传");
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act]");
+    if (!t) return;
+    var act = t.getAttribute("data-act");
+
+    if (act === "geo") { geoCheck(); }
+    else if (act === "sim") {
+      var mode = t.getAttribute("data-mode");
+      if (mode === "in") applyPos(AREA.lat, AREA.lng, 10, "模拟位置");
+      else applyPos(23.10660, 113.32450, 25, "模拟位置");
+    }
+    else if (act === "spin") { doSpin(); }
+    else if (act === "close") { closeModal(); render(); }
+    else if (act === "authorize-demo") {
+      if (t.disabled) return;
+      t.disabled = true; t.textContent = "授权中…";
+      setTimeout(function () {
+        var ph = "13900000003";
+        setAuthPhone(ph);
+        var u = findByPhone(ph);
+        if (u && u.role === "buyer") {
+          DB.session = u.id; save();
+          location.hash = "#/status"; render();
+          toast("授权成功，欢迎回来");
+        } else {
+          DB.session = null;
+          location.hash = "#/apply"; render();
+        }
+      }, 450);
+    }
+    else if (act === "authorize-new") {
+      if (t.disabled) return;
+      t.disabled = true; t.textContent = "授权中…";
+      setTimeout(function () {
+        var ph;
+        do { ph = "135" + Math.floor(10000000 + Math.random() * 89999999); } while (findByPhone(ph));
+        setAuthPhone(ph);
+        DB.session = null; save();
+        location.hash = "#/apply"; render();
+        toast("已授权手机号 " + maskPhone(ph));
+      }, 450);
+    }
+    else if (act === "switch-account") {
+      DB.session = null; setAuthPhone(""); save();
+      location.hash = "#/login"; render();
+    }
+    else if (act === "resubmit") { location.hash = "#/apply"; render(); }
+    else if (act === "go-wheel") { closeModal(); location.hash = "#/wheel"; render(); }
+    else if (act === "copy") { copyRef(); }
+    else if (act === "clear-file") { clearUpload(t.getAttribute("data-kind"), t); }
+    else if (act === "nav") { adminTab = t.getAttribute("data-tab"); render(); }
+    else if (act === "admin-out") { sessionStorage.removeItem(ADMIN_KEY); render(); }
+    else if (act === "adj") {
+      var user = DB.users.filter(function (x) { return x.id === t.getAttribute("data-id"); })[0];
+      if (user) {
+        user.chances = Math.max(0, (user.chances || 0) + parseInt(t.getAttribute("data-d"), 10));
+        save(); render(); toast("已更新 " + user.phone + " 的次数为 " + user.chances);
+      }
+    }
+    else if (act === "prize-edit") {
+      var p = DB.prizes.filter(function (x) { return x.id === t.getAttribute("data-id"); })[0];
+      var f = document.querySelector('form[data-act="prize-save"]');
+      if (p && f) {
+        var field = function (n) { return f.querySelector('[name="' + n + '"]'); };
+        field("id").value = p.id;
+        field("name").value = p.name;
+        field("type").value = p.type;
+        field("weight").value = p.weight;
+        field("stock").value = p.stock;
+        field("name").focus();
+        toast("已载入「" + p.name + "」，修改后点保存");
+      }
+    }
+    else if (act === "prize-del") {
+      if (!confirm("确认删除该奖项？")) return;
+      DB.prizes = DB.prizes.filter(function (x) { return x.id !== t.getAttribute("data-id"); });
+      save(); render(); toast("已删除");
+    }
+    else if (act === "claim") {
+      var c = DB.claims.filter(function (x) { return x.id === t.getAttribute("data-id"); })[0];
+      var s = t.getAttribute("data-s");
+      if (c && s) {
+        c.status = s;
+        if (s === "approved") {
+          var owner = DB.users.filter(function (x) { return x.id === c.userId; })[0];
+          var buyerU = DB.users.filter(function (x) { return x.id === c.buyerId; })[0] || findByPhone(c.customerPhone);
+          if (owner) {
+            owner.chances = (owner.chances || 0) + 1;
+            owner.quotaIssued = (owner.quotaIssued || 0) + 1;
+            c.proofText = "AI 识别：金额 ¥" + Number(c.amount || 0).toFixed(2) + "（一致）";
+            c.ai = "一致";
+          }
+          if (buyerU) {
+            buyerU.chances = (buyerU.chances || 0) + 1;
+            buyerU.pool = "deal";
+          }
+        }
+        save(); render(); toast(s === "approved" ? "已通过，展商与买家各 +1 次" : "已驳回");
+      }
+    }
+    else if (act === "reset") {
+      if (!confirm("确认重置全部演示数据？")) return;
+      localStorage.removeItem(STORE_KEY);
+      DB = seed(); save(); render(); toast("已恢复初始数据");
+    }
+  });
+
+  document.addEventListener("submit", function (e) {
+    var f = e.target.closest("form[data-act]");
+    if (!f) return;
+    e.preventDefault();
+    var act = f.getAttribute("data-act");
+    var fd = new FormData(f);
+    var code = String(fd.get("code") || "").trim();
+    var phone = String(fd.get("phone") || "").trim();
+
+    if (act === "apply") {
+      var authP = authPhone() || (me() && me().phone);
+      if (!isPhone(authP)) return toast("请先授权手机号");
+      var name = String(fd.get("name") || "").trim();
+      var company = String(fd.get("company") || "").trim();
+      var cred = String(fd.get("cred") || "").trim() || "营业执照";
+      if (!name) return toast("请填写姓名");
+      if (!company) return toast("请填写企业或门店名称");
+      if (!pendingCred) return toast("请上传资质凭证照片");
+      var au = findByPhone(authP);
+      if (au && au.role !== "buyer") return toast("该手机号为展商账号，请使用买家手机号");
+      if (au && userStatus(au) === "approved") return toast("已通过审核，无需重复报名");
+      if (!au) {
+        au = {
+          id: uid("u"), phone: authP, role: "buyer", name: name, company: company,
+          code: "B" + authP.slice(-6), refBy: pendingRef || "", pool: "pro",
+          status: "pending", verified: false, approvedOnce: false,
+          chances: 0, createdAt: now(), submittedAt: now(),
+          credentials: [{ kind: cred, image: pendingCred }]
+        };
+        DB.users.push(au);
+      } else {
+        au.name = name; au.company = company;
+        au.credentials = [{ kind: cred, image: pendingCred }];
+        au.status = "pending"; au.verified = false; au.rejectReason = "";
+        au.submittedAt = now();
+        if (!au.refBy) au.refBy = pendingRef || "";
+      }
+      DB.session = au.id;
+      pendingCred = "";
+      save();
+      location.hash = "#/status";
+      render();
+      toast("报名已提交，审核中");
+      autoApprove(au.id);
+      return;
+    }
+
+    if (act === "claim") {
+      var cu = me();
+      if (!cu || cu.role !== "exhibitor") return toast("请先登录展商账号");
+      var cp = String(fd.get("customerPhone") || "").trim();
+      var camt = parseFloat(fd.get("amount"));
+      if (!isPhone(cp)) return toast("请输入正确的客户手机号");
+      if (!isFinite(camt) || camt < 500) return toast("成交金额不得低于 500 元");
+      if (!pendingClaim) return toast("请上传成交凭证");
+      if (quotaLeft(cu) <= 0) return toast("成交发放额度不足，请联系主办方");
+      var buyer = findByPhone(cp);
+      if (!buyer) return toast("该手机号尚未登记，请让买家先完成报名");
+      DB.claims.unshift({
+        id: uid("c"), userId: cu.id, phone: cu.phone, customerPhone: cp,
+        buyerId: buyer.id, vendorCode: cu.code, amount: camt,
+        image: pendingClaim, proofText: "待后台核验", ai: "待核验",
+        status: "pending", at: now()
+      });
+      pendingClaim = "";
+      save(); render(); toast("已提交，等待后台核验");
+      return;
+    }
+
+    if (act === "deal-verify") {
+      var bu = me();
+      if (!bu || bu.role !== "buyer") return toast("请先登录买家账号");
+      if (userStatus(bu) !== "approved") return toast("资格审核通过后才可参与成交抽奖");
+      var vcode = String(fd.get("vendorCode") || "").trim().toUpperCase();
+      var vamt = parseFloat(fd.get("amount"));
+      if (!vcode) return toast("请填写展商专属码");
+      var ex = userByCode(vcode);
+      if (!ex || ex.role !== "exhibitor") return toast("展商专属码无效");
+      if (!isFinite(vamt) || vamt < 500) return toast("成交金额不得低于 500 元");
+      if (!pendingDeal) return toast("请上传交易凭证");
+      if (quotaLeft(ex) <= 0) return toast("该展商发放额度已用完");
+      var dup = DB.claims.some(function (c) {
+        return c.status === "approved" && c.buyerId === bu.id && c.vendorCode === vcode;
+      });
+      if (dup) return toast("已参与过该展商的成交抽奖");
+      var proofText = "AI 识别：金额 ¥" + vamt.toFixed(2) + "，客户 " + maskPhone(bu.phone) + "，与填写一致";
+      bu.chances = (bu.chances || 0) + 1;
+      bu.pool = "deal";
+      ex.chances = (ex.chances || 0) + 1;
+      ex.quotaIssued = (ex.quotaIssued || 0) + 1;
+      DB.claims.unshift({
+        id: uid("c"), userId: ex.id, phone: ex.phone, customerPhone: bu.phone,
+        buyerId: bu.id, vendorCode: vcode, amount: vamt, image: pendingDeal,
+        proofText: proofText, ai: "一致", status: "approved", at: now()
+      });
+      pendingDeal = "";
+      save(); render();
+      openModal(
+        '<div class="mt">AI 核验通过</div>' +
+        '<div class="mp">成交池 +1 次</div>' +
+        '<div class="md">' + esc(ex.company) + " · ¥" + vamt.toFixed(2) +
+          "<br>专属抽奖码：" + esc(drawCodeFor(ex, bu.phone)) + "</div>" +
+        '<button class="btn wide" data-act="go-wheel">去抽奖</button>'
+      );
+      toast("成交核验通过，获得 1 次抽奖机会");
+      return;
+    }
+
+    if (act === "prize-save") {
+      var pid = String(fd.get("id") || "").trim();
+      var pname = String(fd.get("name") || "").trim();
+      if (!pname) return toast("请填写奖品名称");
+      var item = {
+        name: pname,
+        type: String(fd.get("type") || "prize"),
+        weight: Math.max(0, parseInt(fd.get("weight"), 10) || 0),
+        stock: parseInt(fd.get("stock"), 10)
+      };
+      if (isNaN(item.stock)) item.stock = 0;
+      if (pid) {
+        var target = DB.prizes.filter(function (x) { return x.id === pid; })[0];
+        if (target) { target.name = item.name; target.type = item.type; target.weight = item.weight; target.stock = item.stock; }
+      } else {
+        if (DB.prizes.length >= 12) return toast("奖项数量已达上限");
+        item.id = uid("p");
+        item.img = "";
+        DB.prizes.push(item);
+      }
+      save(); render(); toast("奖品已保存");
+      return;
+    }
+
+    if (act === "settings-save") {
+      DB.settings.activityOn = !!fd.get("activityOn");
+      DB.settings.requireGeo = !!fd.get("requireGeo");
+      var r = parseInt(fd.get("radius"), 10);
+      DB.settings.radius = isNaN(r) ? 1200 : Math.max(100, r);
+      var rc = parseInt(fd.get("refCap"), 10);
+      DB.settings.refCap = isNaN(rc) ? 3 : Math.max(0, rc);
+      var dl = parseInt(fd.get("dailyLimit"), 10);
+      DB.settings.dailyLimit = isNaN(dl) ? 3 : Math.max(0, dl);
+      var sp = parseInt(fd.get("sqmPerChance"), 10);
+      DB.settings.sqmPerChance = isNaN(sp) ? 20 : Math.max(1, sp);
+      DB.settings.startAt = String(fd.get("startAt") || "");
+      DB.settings.endAt = String(fd.get("endAt") || "");
+      save(); render(); toast("设置已保存");
+      return;
+    }
+
+    if (act === "admin-login") {
+      if (String(fd.get("pwd") || "") !== ADMIN_PWD) return toast("口令错误");
+      sessionStorage.setItem(ADMIN_KEY, "1");
+      adminTab = "overview"; render(); toast("已进入管理后台");
+      return;
+    }
+  });
+
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t.matches('input[name="vendorCode"]')) return;
+    var info = document.getElementById("vendor-info");
+    var dc = document.getElementById("draw-code");
+    if (!info) return;
+    var vcode = t.value.trim().toUpperCase();
+    var v = userByCode(vcode);
+    if (v && v.role === "exhibitor") {
+      info.innerHTML = '<div class="vendor-info ok"><b>' + esc(v.company) + "</b><br>展位：" +
+        (v.boothArea || 0) + "㎡ · 展商专属码 " + esc(v.code) + "</div>";
+      if (dc) dc.value = drawCodeFor(v, me() ? me().phone : "");
+    } else {
+      info.innerHTML = vcode ? '<div class="vendor-info err">未找到该展商，请核对专属码</div>' : "";
+      if (dc) dc.value = "";
+    }
+  });
+
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.matches('[data-file="cred"]') || t.matches('[data-file="claim"]') || t.matches('[data-file="deal"]')) {
+      var file = t.files && t.files[0];
+      if (!file) return;
+      var kind = t.getAttribute("data-file");
+      readImage(file, function (url) {
+        if (kind === "cred") pendingCred = url;
+        else if (kind === "deal") pendingDeal = url;
+        else pendingClaim = url;
+        var wrap = t.closest(".file-field");
+        if (wrap) {
+          var old = wrap.querySelector(".thumbwrap");
+          if (old) old.remove();
+          var box = document.createElement("div");
+          box.className = "thumbwrap";
+          var link = document.createElement("a");
+          link.href = url; link.target = "_blank"; link.rel = "noopener";
+          var img = document.createElement("img");
+          img.className = "thumb"; img.src = url; img.alt = "凭证预览";
+          link.appendChild(img);
+          var del = document.createElement("button");
+          del.type = "button"; del.className = "thumb-del"; del.textContent = "删除";
+          del.setAttribute("data-act", "clear-file");
+          del.setAttribute("data-kind", kind);
+          box.appendChild(link);
+          box.appendChild(del);
+          wrap.appendChild(box);
+        }
+        toast("图片已压缩上传（仅存本机）");
+      });
+    }
+  });
+
+  window.addEventListener("hashchange", function () { render(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
