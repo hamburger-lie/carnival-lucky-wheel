@@ -371,7 +371,7 @@ Body 同 `/material`。仅 `rejected` 或 `supplement` 可提交；成功后将�
 
 **业务摘要：**
 
-- `qualification` 池：按 `prize_rates.basis_points` 加权随机，库存原子扣减。  
+- `qualification` 池：`basis_points` 为相对权重，库存只限制份数、不乘进权重。售罄奖退出，其权重按剩余奖相对份额分给仍有库存的奖；谢谢参与 = 100% − 全部奖品配置权重，不因售罄变大。库存原子扣减。  
 - `transaction` 池：每日释放窗口内可能中出当日大奖（`daily_releases`）。  
 - 常规资格池每人通常最多中一次（由券消耗与抽奖记录保证）。
 

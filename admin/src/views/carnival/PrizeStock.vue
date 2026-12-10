@@ -102,7 +102,7 @@ function poolLabel(pool: string) {
         <span class="hero-icon">奖</span>
         <div>
           <h3>奖池库存</h3>
-          <p>维护两奖池奖品名称、库存与概率；库存消耗后移动端将自动停发对应奖项。</p>
+          <p>维护两奖池奖品名称、库存与概率。专业买家池按相对权重开奖：库存只限制份数；某奖售罄后，其概率按权重分给仍有库存的奖，谢谢参与比例不变。</p>
         </div>
       </div>
       <el-button type="primary" @click="openNew">新增奖品</el-button>
@@ -172,6 +172,9 @@ function poolLabel(pool: string) {
             :precision="4"
             style="width: 100%"
           />
+          <p class="field-hint">
+            各奖合计不超过 100%，差额为谢谢参与。有库存时按此权重抽；售罄后该奖权重分给其他仍有库存的奖。
+          </p>
         </el-form-item>
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
       </el-form>
@@ -254,5 +257,11 @@ function poolLabel(pool: string) {
   height: 48px;
   border-radius: 8px;
   flex-shrink: 0;
+}
+.field-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #809287;
 }
 </style>

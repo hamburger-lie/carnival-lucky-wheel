@@ -36,7 +36,8 @@ export type RefreshTokenResult = {
 
 
 export const getLogin = async (data?: any): Promise<UserResult> => {
-  const response = await fetch((import.meta.env.VITE_CARNIVAL_API || "http://127.0.0.1:3000") + "/login", {
+  const { carnivalApiBase } = await import("@/utils/carnival-api");
+  const response = await fetch(carnivalApiBase() + "/login", {
     method: "POST", headers: {"Content-Type":"application/json"},
     body: JSON.stringify({phone:data.username, password:data.password})
   });

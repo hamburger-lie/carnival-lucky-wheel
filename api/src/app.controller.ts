@@ -28,6 +28,7 @@ import {
   validateDrawLocation,
   verifyLabelFromTransaction,
 } from './h5-alignment.js';
+import { pickQualificationPrize } from './prize-draw.js';
 
 export const db = process.env.CARNIVAL_LOCAL_DB
   ? localDatabase()
@@ -1237,22 +1238,14 @@ export class AppController {
         if (count[0].n >= dailyLimit) throw new BadRequestException('今日抽奖次数已用完');
       }
       const [ps]: any = await c.query(
-        'SELECT * FROM prizes WHERE pool=? AND remaining>0 AND (prize_date IS NULL OR prize_date=CURDATE()) ORDER BY id FOR UPDATE',
+        'SELECT * FROM prizes WHERE pool=? AND (prize_date IS NULL OR prize_date=CURDATE()) ORDER BY id FOR UPDATE',
         [cs[0].type],
       );
+      const live = (ps as any[]).filter((p) => p.remaining > 0);
       let prize: any;
       if (cs[0].type === 'qualification') {
         const [rates]: any = await c.query('SELECT * FROM prize_rates');
-        let ticket = randomInt(1000000);
-        for (const item of ps) {
-          const rate =
-            rates.find((r: any) => r.prize_id === item.id)?.basis_points || 0;
-          ticket -= rate;
-          if (ticket < 0) {
-            prize = item;
-            break;
-          }
-        }
+        prize = pickQualificationPrize(ps, rates, randomInt);
       } else {
         await c.query(
           'INSERT IGNORE INTO daily_releases(day,release_minute,release_end) VALUES (?,?,?)',
@@ -1284,9 +1277,9 @@ export class AppController {
           !release.prize_id &&
           minute >= release.release_minute &&
           minute < release.release_end &&
-          ps.length
+          live.length
         ) {
-          prize = ps[0];
+          prize = live[0];
           await c.query('UPDATE daily_releases SET prize_id=? WHERE day=?', [
             prize.id,
             date,

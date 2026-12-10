@@ -15,3 +15,4 @@ database/*.sqlite-journal
 .turbo
 coverage/
 .agent-tools/
+.ssh-meibohui-temp/

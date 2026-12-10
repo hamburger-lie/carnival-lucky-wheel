@@ -63,6 +63,7 @@
     } else if (body !== undefined) fetchOpts.body = body;
     const t = token();
     if (t) headers.Authorization = 'Bearer ' + t;
+    if (/loca\.lt/i.test(apiBase)) headers['Bypass-Tunnel-Reminder'] = 'true';
     let res;
     try {
       res = await fetch(apiBase + path, fetchOpts);

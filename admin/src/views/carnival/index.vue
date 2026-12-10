@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from "vue-router";
 import { getToken } from "@/utils/auth";
+import { carnivalApiBase } from "@/utils/carnival-api";
 import { useUserStoreHook } from "@/store/modules/user";
 import VenueGate from "./VenueGate.vue";
 import Dashboard from "./Dashboard.vue";
@@ -56,7 +57,7 @@ const canViewCurrentPage = computed(() => {
   if (state.value.staffRole === "admin") return true;
   return !ADMIN_ONLY_PAGES.includes(page.value);
 });
-const api = import.meta.env.VITE_CARNIVAL_API || "http://127.0.0.1:3000";
+const api = carnivalApiBase();
 const token = computed(() => getToken()?.accessToken || "");
 const notice = ref("");
 const state = ref<any>(null);
