@@ -876,9 +876,6 @@ export class AppController {
   }
   @Post('review')
   async review(@Body() b: any) {
-    if (b.status === 'approved' &&
-        !['材料完整清晰', '凭证真实性', '去重与名单核对'].every(step => b.checks?.[step] === '通过'))
-      throw new BadRequestException('通过前须完成三项人工核验');
     if (!['approved', 'supplement', 'rejected'].includes(b.status))
       throw new BadRequestException('审核状态错误');
     const c = await db.getConnection();

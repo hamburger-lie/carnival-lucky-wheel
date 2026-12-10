@@ -471,7 +471,7 @@ Body 同 `/material`。仅 `rejected` 或 `supplement` 可提交；成功后将�
 | POST | `/paper` | 纸单补录 |
 | POST | `/exclude` | 排除手机号 |
 
-`POST /review` 通过时 `checks` 须三项均为 `"通过"`：
+`POST /review`：`status` 为 `approved` / `rejected`（不通过）/ `supplement`（缺材料）。三项人工核验已取消，`checks` 可省略。
 
 ```json
 {

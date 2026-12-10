@@ -252,7 +252,6 @@ const reviewQuickNotes = [
   "重复报名或凭证已被使用",
 ];
 const checks = ref<string[]>([]);
-const checksPassed = computed(() => reviewSteps.every((_, index) => checks.value[index] === "通过"));
 function applyQuickNote(text: string) {
   reviewNote.value = text;
 }
@@ -347,16 +346,16 @@ function openReview(application: any, fromInvites = false) {
 }
 async function submitReview() {
   if (submittingReview.value || !reviewing.value || !decision.value) return;
-  if (decision.value === "approved" && !checksPassed.value) return;
   if (decision.value !== "approved" && !reviewNote.value.trim()) return;
   submittingReview.value = true;
   reviewError.value = "";
   const application = reviewing.value;
+  const checkResult = decision.value === "approved" ? "通过" : "不通过";
   try {
     const response = await fetch(api + "/review", {
       method:"POST", headers:{"Content-Type":"application/json", ...authorization()},
       body:JSON.stringify({id:application.id, submissions:application.submissions, status:decision.value,
-        checks:Object.fromEntries(reviewSteps.map((step,i) => [step,checks.value[i]])), note:reviewNote.value.trim()})
+        checks:Object.fromEntries(reviewSteps.map((step) => [step, checkResult])), note:reviewNote.value.trim()})
     });
     const data = await response.json();
     if (!response.ok) throw Error(data.message || "审核保存失败");
@@ -645,14 +644,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onGlobalKey));
                 <el-empty v-else-if="!materialLoading" :image-size="50" description="买家尚未上传图片材料" />
               </div>
               <template v-if="reviewing.status === 'pending'">
-                <h4>核验结果</h4>
-                <div class="review-check" v-for="(step,i) in reviewSteps" :key="step">
-                  <span>{{step}}</span><el-radio-group v-model="checks[i]" :aria-label="step" size="small"><el-radio-button value="通过">通过</el-radio-button><el-radio-button value="不通过">不通过</el-radio-button></el-radio-group>
-                </div>
                 <div class="review-decision"><h4>处理结果</h4>
-                  <el-radio-group v-model="decision" aria-label="处理结果"><el-radio-button value="approved">通过</el-radio-button><el-radio-button  value="supplement">退回补件</el-radio-button><el-radio-button value="rejected">驳回</el-radio-button></el-radio-group>
-                  <el-alert v-if="decision === 'approved'" class="review-note-hint" type="success" :closable="false" show-icon title="已自动勾选上方三项「通过」，无需填写意见，点「提交审核结果」即可。" />
-                  <template v-else-if="decision === 'supplement' || decision === 'rejected'">
+                  <el-radio-group v-model="decision" aria-label="处理结果"><el-radio-button value="approved">通过</el-radio-button><el-radio-button value="rejected">不通过</el-radio-button><el-radio-button value="supplement">缺材料</el-radio-button></el-radio-group>
+                  <template v-if="decision === 'supplement' || decision === 'rejected'">
                     <p class="review-quick-label">常用意见（点选即替换下方内容，可再编辑）</p>
                     <div class="review-quick-notes">
                       <el-button v-for="note in reviewQuickNotes" :key="note" size="small" @click="applyQuickNote(note)">{{ note }}</el-button>
@@ -666,7 +660,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onGlobalKey));
             <template #footer>
               <div v-if="reviewing?.status === 'pending'" class="review-footer">
                 <el-checkbox v-if="!reviewFromInvites" v-model="nextAfterReview">提交后审核下一位</el-checkbox>
-                <el-button type="primary" :loading="submittingReview" :disabled="!decision || (decision === 'approved' && !checksPassed) || (decision !== 'approved' && !reviewNote.trim())" @click="submitReview">提交审核结果</el-button>
+                <el-button type="primary" :loading="submittingReview" :disabled="!decision || (decision !== 'approved' && !reviewNote.trim())" @click="submitReview">提交审核结果</el-button>
               </div>
               <el-button v-else @click="closeReview">关闭详情</el-button>
             </template>
